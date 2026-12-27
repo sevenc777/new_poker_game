@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>一款適合小學生的數字推理遊戲</title>
+    <title>數字博亦 ✨ 小小設計師桌遊</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tone.js for cute sound effects -->
@@ -115,6 +115,9 @@
         <!-- Header -->
         <header class="bg-gradient-to-r from-pink-400 via-purple-400 to-sky-400 text-white p-4 sm:p-5 text-center relative">
             <div class="absolute top-3 right-3 flex gap-2">
+                <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/25 hover:bg-white/40 text-white rounded-full px-3 py-1 text-xs sm:text-sm font-bold transition flex items-center gap-1" title="開關音效">
+                    🔊 音效開
+                </button>
                 <button onclick="openRulesModal()" class="bg-white/25 hover:bg-white/40 text-white rounded-full px-3 py-1 text-xs sm:text-sm font-bold transition flex items-center gap-1">
                     📖 規則
                 </button>
@@ -565,6 +568,17 @@
             if (game.phase !== 'REVEAL_READY') return;
             const drawer = game.players[game.drawerIndex];
             const card = drawer.deck[game.selectedCardIdx];
+            card.revealed = true;
+            const answer = card.value;
+
+            let winnerIdx = -1;
+            for (const [pIdx, guessedNum] of Object.entries(game.guesses)) {
+                if (guessedNum === answer) {
+                    winnerIdx = parseInt(pIdx, 10);
+                    break;
+                }
+            }
+
             const basePts = game.isDoublePoint ? 2 : 1;
             if (winnerIdx !== -1) {
                 const totalPts = basePts + (config.jackpotEnabled ? game.jackpotPool : 0);
