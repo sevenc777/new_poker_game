@@ -711,44 +711,21 @@
             } else {
                 noteEl.classList.add('hidden');
             }
-
-            // 更新全球與本機 AI 勝率統計（僅限有 AI 參與的對戰）
+            // 更新本機 AI 勝率統計（僅限有 AI 參與的對戰）
             const hasAi = game.players.some(p => p.isAi);
             if (hasAi) {
                 const aiWon = winners.some(w => w.isAi);
                 updateAiStats(aiWon);
-                if (typeof window.recordGlobalAiMatch === 'function') {
-                    window.recordGlobalAiMatch(aiWon);
-                }
             }
         }
 
-        function loadPlayerOneName() {
-            try {
-                const savedName = localStorage.getItem('poker_game_p0_name');
-                const nameInput = document.getElementById('nameP0');
-                if (savedName && nameInput) {
-                    nameInput.value = savedName;
-                }
-            } catch (e) {
-                // 忽略讀取錯誤
-            }
-        }
-
-        // 網頁載入時自動帶入上次儲存的名字
-        window.addEventListener('DOMContentLoaded', () => {
-            loadPlayerOneName();
-            renderAiStats();
-            initVisitorBadge();
-        });
-
-        // --- 全球總造訪人次 (限制同瀏覽器 24 小時內僅計數一次) ---
-        function initVisitorBadge() {
+        // --- 全球總造訪人次 (限制同瀏覽器 8 小時內僅計數一次，且永遠顯示目前總數) ---
+        async function initVisitorBadge() {
             const wrap = document.getElementById('visitorBadgeWrap');
             if (!wrap) return;
 
             const STORAGE_KEY = 'poker_game_last_visit_ts';
-            const COOLDOWN_MS = 8 * 60 * 60 * 1000; // 8 小時（若想改 1 小時可改成 1 * 60 * 60 * 1000）
+            const COOLDOWN_MS = 8 * 60 * 60 * 1000; // 8 小時
             const now = Date.now();
             let lastVisit = 0;
 
@@ -758,25 +735,49 @@
                 lastVisit = 0;
             }
 
-            if (now - lastVisit >= COOLDOWN_MS) {
-                // 超過 24 小時，載入 Visitor Badge 圖片觸發 +1，並更新時間戳記
-                const img = document.createElement('img');
-                img.src = 'https://visitor-badge.laobi.icu/badge?page_id=new_poker_game.visits&left_text=%E5%85%A8%E7%90%83%E7%B8%BD%E9%80%A0%E8%A8%AA&left_color=%23f43f5e&right_color=%23fbbf24';
-                img.alt = '點擊人次';
-                img.className = 'h-6 rounded-full shadow-sm';
-                img.onerror = function() { this.style.display = 'none'; };
-                wrap.appendChild(img);
+            const shouldCount = (now - lastVisit >= COOLDOWN_MS);
+            const namespace = 'new_poker_game_ncj'; // 專屬命名空間
+            const key = 'visits';
+            const url = shouldCount
+                ? `https://api.counterapi.dev/v1/${namespace}/${key}/up`
+                : `https://api.counterapi.dev/v1/${namespace}/${key}`;
 
-                try {
-                    localStorage.setItem(STORAGE_KEY, String(now));
-                } catch (e) {
-                    // 忽略儲存錯誤
+            // 先顯示載入中樣式
+            wrap.innerHTML = `
+                <span class="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-600 shadow-sm border border-rose-200">
+                    <span>👀</span> 全球總造訪：<span class="text-rose-500 font-black">...</span>
+                </span>
+            `;
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                const count = typeof data.count === 'number' ? data.count : 0;
+
+                if (shouldCount) {
+                    try {
+                        localStorage.setItem(STORAGE_KEY, String(now));
+                    } catch (e) {
+                        // 忽略儲存錯誤
+                    }
                 }
-            } else {
-                // 24 小時內已計數過，不再發送請求避免重複灌水
+
+                // 同時顯示總點擊人次 + 今日已計數 Hint
                 wrap.innerHTML = `
-                    <span class="inline-flex items-center gap-1 bg-rose-50 px-3 py-1 rounded-full text-xs font-bold text-rose-500 shadow-sm border border-rose-200">
-                        ✅ 今日造訪已計數
+                    <span class="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-600 shadow-sm border border-rose-200" title="同一瀏覽器 8 小時內不重複計算">
+                        <span>👀</span> 全球總造訪：
+                        <span class="text-rose-500 font-black">${count}</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${shouldCount ? 'bg-amber-100 text-amber-700' : 'bg-rose-50 text-rose-500'}">
+                            ${shouldCount ? '+1 新造訪' : '✓ 已計數'}
+                        </span>
+                    </span>
+                `;
+            } catch (e) {
+                // 萬一網路或 API 暫時無法連線，維持優雅的提示文字
+                wrap.innerHTML = `
+                    <span class="inline-flex items-center gap-1 bg-rose-50 px-3 py-1 rounded-full text-xs font-bold text-rose-500 shadow-sm border border-rose-200" title="暫時無法取得雲端計數">
+                        👀 全球總造訪：載入中${shouldCount ? '' : '（今日已計數）'}
                     </span>
                 `;
             }
@@ -816,6 +817,219 @@
                 textEl.textContent = `${rate}% (${stats.wins}勝/${stats.total}場)`;
             }
         }
+
+        // --- 玩家一姓名記憶 (localStorage) ---
+        function savePlayerOneName() {
+            const input = document.getElementById('nameP0');
+            if (!input) return;
+            try {
+                localStorage.setItem('poker_game_player1_name', input.value);
+            } catch (e) {
+                // 忽略儲存錯誤
+            }
+        }
+
+        function loadPlayerOneName() {
+            const input = document.getElementById('nameP0');
+            if (!input) return;
+            try {
+                const saved = localStorage.getItem('poker_game_player1_name');
+                if (saved && saved.trim() !== '') {
+                    input.value = saved;
+                }
+            } catch (e) {
+                // 忽略讀取錯誤
+            }
+        }
+
+        // --- 返回設定畫面 ---
+        function backToSetup() {
+            clearTurnTimers();
+            playSound('click');
+            game = null;
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+        }
+
+        // --- 畫面渲染核心 (Render) ---
+        function renderAll() {
+            if (!game) return;
+            document.getElementById('roundNumberText').textContent = game.round;
+
+            // 倒數第二輪 2 分徽章與獎池徽章
+            const doubleBadge = document.getElementById('doublePointBadge');
+            if (doubleBadge) doubleBadge.classList.toggle('hidden', !game.isDoublePointRound);
+
+            const jackpotBadge = document.getElementById('jackpotBadge');
+            const jackpotAmount = document.getElementById('jackpotAmountText');
+            if (jackpotBadge && jackpotAmount) {
+                if (config.jackpotEnabled && game.jackpotPool > 0) {
+                    jackpotAmount.textContent = game.jackpotPool;
+                    jackpotBadge.classList.remove('hidden');
+                } else {
+                    jackpotBadge.classList.add('hidden');
+                }
+            }
+
+            renderPhaseBanner();
+            renderPublicCards();
+            renderPlayers();
+        }
+
+        function renderPhaseBanner() {
+            const titleEl = document.getElementById('promptTitle');
+            const subEl = document.getElementById('promptSubtitle');
+            const btnWrap = document.getElementById('actionButtonWrap');
+            const drawer = game.players[game.drawerIndex];
+
+            btnWrap.classList.add('hidden');
+            btnWrap.innerHTML = '';
+
+            if (game.phase === 'DRAW') {
+                titleEl.textContent = `輪到 ${drawer.name} ${drawer.theme.suit} 出題！`;
+                subEl.textContent = drawer.isAi ? '🤖 電腦思考抽牌中...' : '請從自己的「蓋牌區」點擊一張牌';
+            } else if (game.phase === 'GUESS') {
+                const guesser = game.players[getCurrentGuesserIndex()];
+                titleEl.textContent = `請 ${guesser.name} ${guesser.theme.suit} 猜數字！`;
+                subEl.textContent = guesser.isAi ? '🤖 電腦推理數字中...' : '請從「中央公牌區」選擇一個數字（不可重複）';
+            } else if (game.phase === 'REVEAL_READY') {
+                titleEl.textContent = '所有人都猜完啦！準備揭曉答案 🎉';
+                subEl.textContent = '按下下方按鈕翻開答案牌！';
+                btnWrap.classList.remove('hidden');
+                btnWrap.innerHTML = `
+                    <button type="button" onclick="revealAnswer()" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-white font-black text-base shadow-lg hover:scale-105 active:scale-95 transition">
+                        ✨ 翻開答案！
+                    </button>
+                `;
+            } else if (game.phase === 'ROUND_RESULT') {
+                const res = game.lastResult;
+                if (res.winnerIdx !== null) {
+                    const winner = game.players[res.winnerIdx];
+                    let detail = `獲得 ${res.gainedPoints} 分`;
+                    if (res.jackpotClaimed > 0) {
+                        detail = `獲得 ${res.basePoints} 分 + 獎池 ${res.jackpotClaimed} 分 = ${res.gainedPoints} 分！`;
+                    }
+                    titleEl.textContent = `🎯 答案是 ${res.answer}！恭喜 ${winner.name} 答對（${detail}）`;
+                } else {
+                    const poolHint = config.jackpotEnabled ? `（+${res.basePoints} 分已放入獎池！）` : '';
+                    titleEl.textContent = `😅 答案是 ${res.answer}！這回合無人答對 ${poolHint}`;
+                }
+                subEl.textContent = '3 秒後自動進入下一回合...';
+                btnWrap.classList.remove('hidden');
+                btnWrap.innerHTML = `
+                    <button type="button" onclick="nextTurn()" class="px-6 py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-sm shadow-md hover:bg-indigo-600 transition">
+                        ⏭️ 立即進入下一回合
+                    </button>
+                `;
+            }
+        }
+
+        function renderPublicCards() {
+            const grid = document.getElementById('publicCardsGrid');
+            const hint = document.getElementById('publicHint');
+            if (!grid) return;
+
+            const guessedMap = {};
+            for (const [pIdxStr, num] of Object.entries(game.guesses)) {
+                guessedMap[num] = game.players[parseInt(pIdxStr, 10)];
+            }
+
+            const isGuessPhase = game.phase === 'GUESS';
+            const activeGuesser = isGuessPhase ? game.players[getCurrentGuesserIndex()] : null;
+            hint.textContent = isGuessPhase ? `輪到 ${activeGuesser.name} 選擇` : (game.phase === 'DRAW' ? '等待出題' : '本回合已選完');
+
+            let html = '';
+            for (let n = 1; n <= config.cardCount; n++) {
+                const owner = guessedMap[n];
+                const isAnswer = (game.phase === 'ROUND_RESULT' && game.lastResult && game.lastResult.answer === n);
+                const disabled = !isGuessPhase || !!owner || (activeGuesser && activeGuesser.isAi);
+
+                let styleCls = 'bg-white border-amber-200 text-slate-700 hover:border-amber-400';
+                let badgeHtml = '';
+
+                if (owner) {
+                    styleCls = `${owner.theme.lightBg} ${owner.theme.border} ${owner.theme.text} opacity-80`;
+                    badgeHtml = `<span class="text-[10px] font-black leading-none mt-0.5 truncate max-w-full px-1">${owner.theme.suit} ${owner.name}</span>`;
+                }
+                if (isAnswer) {
+                    styleCls = 'bg-amber-300 border-amber-500 text-amber-950 ring-4 ring-amber-200 scale-110 z-10';
+                }
+
+                html += `
+                    <button type="button" onclick="onPublicCardClick(${n})" ${disabled ? 'disabled' : ''}
+                        class="card-btn w-12 h-16 sm:w-14 sm:h-20 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center font-black ${styleCls} ${disabled ? 'cursor-default' : 'cursor-pointer'}">
+                        <span class="text-xl sm:text-2xl leading-none">${n}</span>
+                        ${badgeHtml}
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function renderPlayers() {
+            const container = document.getElementById('playersContainer');
+            if (!container) return;
+
+            const colsClass = config.cardCount === 6 ? 'grid-cols-3' : (config.cardCount === 9 ? 'grid-cols-3' : 'grid-cols-4');
+
+            container.innerHTML = game.players.map((p, pIdx) => {
+                const isDrawer = pIdx === game.drawerIndex;
+                const isDrawPhase = game.phase === 'DRAW' && isDrawer;
+                const ringCls = isDrawer ? `ring-4 ring-offset-2 ring-amber-300` : '';
+                const remainingCount = p.deck.filter(c => !c.revealed).length;
+
+                const cardsHtml = p.deck.map((c, cIdx) => {
+                    const isSelected = isDrawer && game.selectedCardIdx === cIdx && game.phase !== 'DRAW' && game.phase !== 'ROUND_RESULT';
+                    if (c.revealed) {
+                        return `
+                            <div class="h-14 sm:h-16 rounded-xl bg-white border-2 ${p.theme.border} ${p.theme.text} flex flex-col items-center justify-center shadow-inner font-black">
+                                <span class="text-xs opacity-60 leading-none">${p.theme.suit}</span>
+                                <span class="text-lg sm:text-xl leading-none mt-0.5">${c.value}</span>
+                            </div>
+                        `;
+                    }
+                    const clickable = isDrawPhase && !p.isAi;
+                    return `
+                        <button type="button" onclick="onPersonalCardClick(${pIdx}, ${cIdx})" ${!clickable ? 'disabled' : ''}
+                            class="card-btn card-back h-14 sm:h-16 rounded-xl ${p.theme.cardBack} text-white border-2 border-white shadow-md flex items-center justify-center font-black text-xl ${isSelected ? 'ring-4 ring-amber-400 scale-105 -translate-y-1' : ''} ${clickable ? 'cursor-pointer' : 'cursor-default opacity-95'}">
+                            ${isSelected ? '❓' : p.theme.suit}
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white/90 backdrop-blur rounded-3xl p-4 shadow-md border-2 ${p.theme.border} ${ringCls} transition-all">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-full ${p.theme.badge} text-white font-black flex items-center justify-center shadow-sm">${p.theme.suit}</span>
+                                <div>
+                                    <div class="font-black text-slate-800 text-sm sm:text-base flex items-center gap-1">
+                                        ${p.name}
+                                        ${isDrawer ? '<span class="text-[10px] bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded-full">出題中</span>' : ''}
+                                    </div>
+                                    <div class="text-[11px] font-bold text-slate-400">剩餘 ${remainingCount} 張蓋牌</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-bold text-slate-400">分數</span>
+                                <div class="text-2xl font-black ${p.theme.text} leading-none">${p.score}</div>
+                            </div>
+                        </div>
+                        <div class="grid ${colsClass} gap-2">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 網頁載入時自動初始化 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPlayerOneName();
+            renderAiStats();
+            initVisitorBadge();
+        });
     </script>
 </body>
 </html>
