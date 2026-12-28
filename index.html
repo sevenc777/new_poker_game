@@ -895,7 +895,133 @@
         }
 
         // 網頁載入時自動帶入上次儲存的名字
-        window.addEventListener('DOMContentLoaded', loadPlayerOneName);
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPlayerOneName();
+            renderAiStats();
+        });
+
+        // --- 本機 AI 對戰勝率統計 (localStorage) ---
+        function getAiStats() {
+            try {
+                const raw = localStorage.getItem('poker_game_ai_stats');
+                if (raw) return JSON.parse(raw);
+            } catch (e) {
+                // 忽略讀取錯誤
+            }
+            return { wins: 0, total: 0 };
+        }
+
+        function updateAiStats(aiWon) {
+            const stats = getAiStats();
+            stats.total += 1;
+            if (aiWon) stats.wins += 1;
+            try {
+                localStorage.setItem('poker_game_ai_stats', JSON.stringify(stats));
+            } catch (e) {
+                // 忽略儲存錯誤
+            }
+            renderAiStats();
+        }
+
+        function renderAiStats() {
+            const stats = getAiStats();
+            const textEl = document.getElementById('aiWinRateText');
+            if (!textEl) return;
+            if (stats.total === 0) {
+                textEl.textContent = '尚無對戰紀錄';
+            } else {
+                const rate = Math.round((stats.wins / stats.total) * 100);
+                textEl.textContent = `${rate}% (${stats.wins}勝/${stats.total}場)`;
+            }
+        }
+    </script>
+
+    <!-- 雲端全球統計 (總造訪人次 & AI 全球勝率) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ⬇️ 只要把你在 Google 申請到的設定貼進這裡就好！
+        const firebaseConfig = {
+            apiKey: "請替換成你的_API_KEY",
+            authDomain: "你的專案ID.firebaseapp.com",
+            projectId: "你的專案ID",
+            storageBucket: "你的專案ID.firebasestorage.app",
+            messagingSenderId: "你的發送者ID",
+            appId: "你的APP_ID"
+        };
+
+        const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("請替換");
+        const visitEl = document.getElementById("globalVisitCount");
+        const aiTextEl = document.getElementById("aiWinRateText");
+
+        if (!isConfigured) {
+            // 還沒填入設定時，先顯示提示與本機統計
+            if (visitEl) visitEl.textContent = "待啟用雲端";
+        } else {
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+            const appId = firebaseConfig.projectId || "default-app-id";
+            const statsRef = doc(db, "artifacts", appId, "public", "data", "game_stats", "summary");
+
+            async function initGlobalStats() {
+                try {
+                    const userCred = await signInAnonymously(auth);
+                    if (!userCred.user) return;
+
+                    // 1. 每次開啟網頁，全球造訪人次 +1
+                    await setDoc(statsRef, { visits: increment(1) }, { merge: true });
+
+                    // 2. 即時監聽全球數據變化
+                    onSnapshot(
+                        statsRef,
+                        (snap) => {
+                            if (!snap.exists()) return;
+                            const data = snap.data();
+                            if (visitEl && typeof data.visits === "number") {
+                                visitEl.textContent = data.visits.toLocaleString();
+                            }
+                            if (aiTextEl) {
+                                const wins = data.aiWins || 0;
+                                const total = data.aiTotal || 0;
+                                if (total === 0) {
+                                    aiTextEl.textContent = "尚無全球對戰";
+                                } else {
+                                    const rate = Math.round((wins / total) * 100);
+                                    aiTextEl.textContent = `${rate}% (${wins}勝/${total}場)`;
+                                }
+                            }
+                        },
+                        (error) => {
+                            console.error("讀取全球統計失敗：", error);
+                        }
+                    );
+
+                    // 3. 提供給遊戲結算畫面呼叫：上傳 AI 勝負
+                    window.recordGlobalAiMatch = async (aiWon) => {
+                        if (!auth.currentUser) return;
+                        try {
+                            await setDoc(
+                                statsRef,
+                                {
+                                    aiTotal: increment(1),
+                                    aiWins: increment(aiWon ? 1 : 0)
+                                },
+                                { merge: true }
+                            );
+                        } catch (e) {
+                            console.error("更新 AI 勝率失敗：", e);
+                        }
+                    };
+                } catch (err) {
+                    console.error("雲端初始化失敗：", err);
+                }
+            }
+
+            initGlobalStats();
+        }
     </script>
 </body>
 </html>
