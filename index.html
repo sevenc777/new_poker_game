@@ -745,7 +745,7 @@
             // 先顯示載入中樣式
             wrap.innerHTML = `
                 <span class="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-600 shadow-sm border border-rose-200">
-                    <span>👀</span> 全球總造訪：<span class="text-rose-500 font-black">...</span>
+                    <span>👀</span> 點擊人次：<span class="text-rose-500 font-black">...</span>
                 </span>
             `;
 
@@ -766,7 +766,7 @@
                 // 同時顯示總點擊人次 + 今日已計數 Hint
                 wrap.innerHTML = `
                     <span class="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-600 shadow-sm border border-rose-200" title="同一瀏覽器 8 小時內不重複計算">
-                        <span>👀</span> 全球總造訪：
+                        <span>👀</span> 點擊人次：
                         <span class="text-rose-500 font-black">${count}</span>
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${shouldCount ? 'bg-amber-100 text-amber-700' : 'bg-rose-50 text-rose-500'}">
                             ${shouldCount ? '+1 新造訪' : '✓ 已計數'}
@@ -778,7 +778,7 @@
                 wrap.innerHTML = `
                     <span class="inline-flex items-center gap-1.5" title="同一瀏覽器 8 小時內不重複計算">
                         <img src="https://visitor-badge.laobi.icu/badge?page_id=new_poker_game.visits&left_text=%E5%85%A8%E7%90%83%E7%B8%BD%E9%80%A0%E8%A8%AA&left_color=%23f43f5e&right_color=%23fbbf24"
-                             alt="全球總造訪"
+                             alt="點擊人次"
                              class="h-6 rounded-full shadow-sm"
                              onerror="this.style.display='none'">
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-500 border border-rose-200">
