@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>數字盲猜局 - 一款適合小學生的猜數字與邏輯推理遊戲</title>
+    <title>數字盲猜 - 一款適合小學生的猜數字與邏輯推理遊戲</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入可愛圓潤的中文字型 -->
@@ -53,12 +53,9 @@
         </p>
         <!-- 全球總遊玩人次 (Visitor Badge) & 本機 AI 勝率小看板 -->
         <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5">
-            <img
-                src="https://visitor-badge.laobi.icu/badge?page_id=new_poker_game.visits&left_text=%E5%85%A8%E7%90%83%E7%B8%BD%E9%80%A0%E8%A8%AA&left_color=%23f43f5e&right_color=%23fbbf24"
-                alt="點擊人次"
-                class="h-6 rounded-full shadow-sm"
-                onerror="this.style.display='none'"
-            >
+            <span id="visitorBadgeWrap" class="inline-flex items-center">
+                <!-- 由下方 JS 控制：24 小時內同瀏覽器僅請求一次計數 -->
+            </span>
             <span id="aiStatsBadge" class="inline-flex items-center gap-1 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-600 shadow-sm border border-slate-200">
                 🤖 本機 AI 勝率：<span id="aiWinRateText" class="text-sky-600 font-black">尚無對戰紀錄</span>
             </span>
@@ -742,7 +739,48 @@
         window.addEventListener('DOMContentLoaded', () => {
             loadPlayerOneName();
             renderAiStats();
+            initVisitorBadge();
         });
+
+        // --- 全球總造訪人次 (限制同瀏覽器 24 小時內僅計數一次) ---
+        function initVisitorBadge() {
+            const wrap = document.getElementById('visitorBadgeWrap');
+            if (!wrap) return;
+
+            const STORAGE_KEY = 'poker_game_last_visit_ts';
+            const COOLDOWN_MS = 8 * 60 * 60 * 1000; // 8 小時（若想改 1 小時可改成 1 * 60 * 60 * 1000）
+            const now = Date.now();
+            let lastVisit = 0;
+
+            try {
+                lastVisit = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+            } catch (e) {
+                lastVisit = 0;
+            }
+
+            if (now - lastVisit >= COOLDOWN_MS) {
+                // 超過 24 小時，載入 Visitor Badge 圖片觸發 +1，並更新時間戳記
+                const img = document.createElement('img');
+                img.src = 'https://visitor-badge.laobi.icu/badge?page_id=new_poker_game.visits&left_text=%E5%85%A8%E7%90%83%E7%B8%BD%E9%80%A0%E8%A8%AA&left_color=%23f43f5e&right_color=%23fbbf24';
+                img.alt = '點擊人次';
+                img.className = 'h-6 rounded-full shadow-sm';
+                img.onerror = function() { this.style.display = 'none'; };
+                wrap.appendChild(img);
+
+                try {
+                    localStorage.setItem(STORAGE_KEY, String(now));
+                } catch (e) {
+                    // 忽略儲存錯誤
+                }
+            } else {
+                // 24 小時內已計數過，不再發送請求避免重複灌水
+                wrap.innerHTML = `
+                    <span class="inline-flex items-center gap-1 bg-rose-50 px-3 py-1 rounded-full text-xs font-bold text-rose-500 shadow-sm border border-rose-200">
+                        ✅ 今日造訪已計數
+                    </span>
+                `;
+            }
+        }
 
         // --- 本機 AI 對戰勝率統計 (localStorage) ---
         function getAiStats() {
