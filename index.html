@@ -3,434 +3,352 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>數字博亦 ✨ 小小設計師桌遊</title>
-    <!-- Tailwind CSS -->
+    <title>數字盲猜 - 一款適合小學生的猜數字與邏輯推理遊戲</title>
+    <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tone.js for cute sound effects -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- Google Fonts: Fredoka & Noto Sans TC -->
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入可愛圓潤的中文字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
-            background: linear-gradient(135deg, #FFF0F5 0%, #E0F2FE 50%, #FEF3C7 100%);
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #fff1f2 0%, #f0f9ff 50%, #fefce8 100%);
             min-height: 100vh;
-            color: #334155;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
         }
-        .font-num {
-            font-family: 'Fredoka', sans-serif;
+        /* 卡牌翻轉與彈跳動畫 */
+        .card-btn {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, opacity 0.2s ease;
         }
-        /* Card Flip Animation */
-        .card-container {
-            perspective: 1000px;
+        .card-btn:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.03);
         }
-        .card-inner {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            text-align: center;
-            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-            transform-style: preserve-3d;
-        }
-        .card-flipped .card-inner {
-            transform: rotateY(180deg);
-        }
-        .card-front, .card-back {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            -webkit-backface-visibility: hidden;
-            backface-visibility: hidden;
-            border-radius: 0.75rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-        .card-front {
-            background: white;
-            transform: rotateY(180deg);
-            border: 3px solid #FDE047;
+        .card-btn:active:not(:disabled) {
+            transform: translateY(0px) scale(0.96);
         }
         .card-back {
-            background-image: repeating-linear-gradient(
-                45deg,
-                rgba(255, 255, 255, 0.15),
-                rgba(255, 255, 255, 0.15) 6px,
-                transparent 6px,
-                transparent 12px
-            );
-            border: 3px solid white;
-            cursor: pointer;
+            background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px), radial-gradient(#ffffff 1.5px, transparent 1.5px);
+            background-size: 16px 16px;
+            background-position: 0 0, 8px 8px;
         }
-        .card-back:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.05);
-        }
-        .card-back:active {
-            transform: scale(0.95);
-        }
-        /* Public Card styles */
-        .public-card {
-            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .public-card:not(:disabled):hover {
-            transform: translateY(-4px) scale(1.05);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        }
-        .public-card:not(:disabled):active {
-            transform: scale(0.95);
-        }
-        .public-card:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-            transform: scale(0.95);
-        }
-        /* Cute Pop animation */
         @keyframes popIn {
-            0% { transform: scale(0.8); opacity: 0; }
-            70% { transform: scale(1.05); opacity: 1; }
+            0% { transform: scale(0.7); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
             100% { transform: scale(1); opacity: 1; }
         }
         .animate-pop {
-            animation: popIn 0.4s ease-out forwards;
-        }
-        /* Double Point Glow */
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 15px rgba(245, 158, 11, 0.6); }
-            50% { box-shadow: 0 0 28px rgba(245, 158, 11, 1); }
-        }
-        .double-point-glow {
-            animation: pulseGlow 1.5s infinite;
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
     </style>
 </head>
-<body class="p-3 sm:p-6 flex flex-col items-center">
+<body class="text-slate-700 p-3 sm:p-6 flex flex-col items-center">
 
-    <!-- Main Container -->
-    <div class="w-full max-w-4xl bg-white/90 backdrop-blur-md rounded-3xl shadow-2xl overflow-hidden border-4 border-white">
-        
-        <!-- Header -->
-        <header class="bg-gradient-to-r from-pink-400 via-purple-400 to-sky-400 text-white p-4 sm:p-5 text-center relative">
-            <div class="absolute top-3 right-3 flex gap-2">
-                <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/25 hover:bg-white/40 text-white rounded-full px-3 py-1 text-xs sm:text-sm font-bold transition flex items-center gap-1" title="開關音效">
+    <!-- 遊戲標題 -->
+    <header class="w-full max-w-4xl text-center mb-4">
+        <h1 class="text-3xl sm:text-4xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-amber-500 to-sky-500 drop-shadow-sm">
+            🎴 一款適合小學生的猜數字與邏輯推理遊戲
+        </h1>
+        <p class="text-xs sm:text-sm font-bold text-slate-500 mt-1">
+            設計師 NCJ 原創 • 推理 × 記憶 × 心理
+        </p>
+    </header>
+
+    <!-- 1. 設定畫面 (Setup Screen) -->
+    <main id="setupScreen" class="w-full max-w-2xl bg-white/90 backdrop-blur rounded-3xl shadow-xl border-4 border-white p-5 sm:p-8 space-y-5 animate-pop">
+        <!-- Player Count -->
+        <div class="bg-rose-50 p-4 rounded-2xl border-2 border-rose-100">
+            <h2 class="text-base sm:text-lg font-bold text-rose-600 mb-3 flex items-center gap-2">
+                <span>👥</span> 1. 選擇遊玩人數
+            </h2>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="selectPlayerCount(2)" id="btnP2" class="player-count-btn p-3 rounded-xl font-bold border-2 border-rose-400 bg-rose-400 text-white shadow-md transition">
+                    2 人對戰
+                </button>
+                <button type="button" onclick="selectPlayerCount(3)" id="btnP3" class="player-count-btn p-3 rounded-xl font-bold border-2 border-rose-200 bg-white text-rose-500 hover:bg-rose-100 transition">
+                    3 人同樂
+                </button>
+            </div>
+        </div>
+
+        <!-- Player Names -->
+        <div class="bg-sky-50 p-4 rounded-2xl border-2 border-sky-100">
+            <h2 class="text-base sm:text-lg font-bold text-sky-600 mb-3 flex items-center gap-2">
+                <span>✏️</span> 2. 輸入玩家暱稱（可切換 🤖 AI 對戰）
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="text-xs font-bold text-rose-500 ml-1">玩家 1 (紅心 ♥)</label>
+                    <input type="text" id="nameP0" value="Jenny" maxlength="8" oninput="savePlayerOneName()" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-rose-200 focus:border-rose-400 focus:outline-none font-bold text-slate-700 bg-white">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center ml-1">
+                        <label class="text-xs font-bold text-sky-500">玩家 2 (黑桃 ♠)</label>
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 cursor-pointer">
+                            <input type="checkbox" id="aiP1" onchange="toggleAiInput(1)" class="rounded text-sky-500"> 🤖 AI
+                        </label>
+                    </div>
+                    <input type="text" id="nameP1" value="爸爸/媽媽" maxlength="8" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none font-bold text-slate-700 bg-white">
+                </div>
+                <div id="inputP2Wrap" class="hidden">
+                    <div class="flex justify-between items-center ml-1">
+                        <label class="text-xs font-bold text-emerald-500">玩家 3 (方塊 ♦)</label>
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 cursor-pointer">
+                            <input type="checkbox" id="aiP2" onchange="toggleAiInput(2)" class="rounded text-emerald-500"> 🤖 AI
+                        </label>
+                    </div>
+                    <input type="text" id="nameP2" value="好朋友" maxlength="8" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-emerald-200 focus:border-emerald-400 focus:outline-none font-bold text-slate-700 bg-white">
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Count -->
+        <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-100">
+            <h2 class="text-base sm:text-lg font-bold text-amber-600 mb-3 flex items-center gap-2">
+                <span>🃏</span> 3. 選擇每人牌數（決定遊戲時間）
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button type="button" onclick="selectCardCount(6)" id="btnC6" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-200 bg-white text-amber-600 hover:bg-amber-100 transition text-sm">
+                    6 張 (2×3)
+                </button>
+                <button type="button" onclick="selectCardCount(8)" id="btnC8" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-400 bg-amber-400 text-white shadow-md transition text-sm">
+                    8 張 (2×4)
+                </button>
+                <button type="button" onclick="selectCardCount(9)" id="btnC9" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-200 bg-white text-amber-600 hover:bg-amber-100 transition text-sm">
+                    9 張 (3×3)
+                </button>
+                <button type="button" onclick="selectCardCount(12)" id="btnC12" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-200 bg-white text-amber-600 hover:bg-amber-100 transition text-sm">
+                    12 張 (3×4)
+                </button>
+            </div>
+        </div>
+
+        <!-- Optional Variant: Jackpot Pool -->
+        <div class="bg-purple-50 p-4 rounded-2xl border-2 border-purple-100 flex items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-purple-600 flex items-center gap-2">
+                    <span>🪙</span> 4. 進階規則：獎池累積
+                </h2>
+                <p class="text-xs text-purple-500 mt-0.5 font-medium">
+                    無人答對時，該回合分數將累積到獎池，由下一位答對者一次獨得！
+                </p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="jackpotToggle" class="sr-only peer" checked onchange="playSound('click')">
+                <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-purple-500 shadow-inner"></div>
+            </label>
+        </div>
+
+        <!-- Turn Timer Option -->
+        <div class="bg-teal-50 p-4 rounded-2xl border-2 border-teal-100">
+            <h2 class="text-base sm:text-lg font-bold text-teal-600 mb-3 flex items-center gap-2">
+                <span>⏱️</span> 5. 每回合思考秒數（超時自動隨機選！）
+            </h2>
+            <div class="grid grid-cols-4 gap-2">
+                <button type="button" onclick="selectTimer(0)" id="btnT0" class="timer-btn p-2 rounded-xl font-bold border-2 border-teal-400 bg-teal-400 text-white shadow-md transition text-sm">不限</button>
+                <button type="button" onclick="selectTimer(10)" id="btnT10" class="timer-btn p-2 rounded-xl font-bold border-2 border-teal-200 bg-white text-teal-600 hover:bg-teal-100 transition text-sm">10 秒</button>
+                <button type="button" onclick="selectTimer(5)" id="btnT5" class="timer-btn p-2 rounded-xl font-bold border-2 border-teal-200 bg-white text-teal-600 hover:bg-teal-100 transition text-sm">5 秒</button>
+                <button type="button" onclick="selectTimer(3)" id="btnT3" class="timer-btn p-2 rounded-xl font-bold border-2 border-teal-200 bg-white text-teal-600 hover:bg-teal-100 transition text-sm">3 秒</button>
+            </div>
+        </div>
+
+        <!-- Start Button -->
+        <button type="button" onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-500 via-amber-500 to-sky-500 text-white font-black text-xl shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span>🚀</span> 開始遊戲！
+        </button>
+
+        <!-- Quick Rules -->
+        <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-500 leading-relaxed border border-slate-200">
+            <strong class="text-slate-700">📌 遊戲小口訣：</strong>
+            輪流出題盲抽一張牌 → 從出題者開始輪流猜公牌數字（<span class="text-rose-500 font-bold">不可重複</span>）→ 翻開答案！
+            <br>• <strong>倒數第二輪（剩 2 張蓋牌）</strong>猜中得 <strong class="text-amber-600">2 分</strong>！
+            <br>• 每人各剩最後 1 張牌時直接結束（避免最後一張必中）。
+        </div>
+    </main>
+
+    <!-- 2. 遊戲主畫面 (Game Screen) -->
+    <main id="gameScreen" class="hidden w-full max-w-5xl space-y-4">
+        <!-- Top Controls & Status Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/80 backdrop-blur px-4 py-2 rounded-2xl shadow-sm border-2 border-white">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
+                    第 <span id="roundNumberText">1</span> 回合
+                </span>
+                <button type="button" onclick="toggleSound()" id="soundToggleBtn" class="text-xs font-bold bg-amber-100 text-amber-700 px-3 py-1 rounded-full hover:bg-amber-200 transition">
                     🔊 音效開
                 </button>
-                <button onclick="openRulesModal()" class="bg-white/25 hover:bg-white/40 text-white rounded-full px-3 py-1 text-xs sm:text-sm font-bold transition flex items-center gap-1">
-                    📖 規則
-                </button>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black tracking-wide drop-shadow-sm flex items-center justify-center gap-2">
-                <span>🃏</span> 一款適合小學生的數字推理遊戲 <span>✨</span>
-            </h1>
-            <p class="text-xs sm:text-sm text-white/90 mt-1 font-medium">Jenny 原創作品</p>
-        </header>
-
-        <!-- ================= SCREEN 1: SETUP ================= -->
-        <section id="setupScreen" class="p-5 sm:p-8 animate-pop">
-            <div class="max-w-xl mx-auto space-y-6">
-                
-                <!-- Player Count -->
-                <div class="bg-pink-50 p-4 rounded-2xl border-2 border-pink-100">
-                    <h2 class="text-base sm:text-lg font-bold text-pink-600 mb-3 flex items-center gap-2">
-                        <span>👥</span> 1. 選擇遊玩人數
-                    </h2>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button type="button" onclick="selectPlayerCount(2)" id="btnP2" class="player-count-btn p-3 rounded-xl font-bold border-2 border-pink-400 bg-pink-400 text-white shadow-md transition">
-                            2 人對決
-                        </button>
-                        <button type="button" onclick="selectPlayerCount(3)" id="btnP3" class="player-count-btn p-3 rounded-xl font-bold border-2 border-pink-200 bg-white text-pink-500 hover:bg-pink-100 transition">
-                            3 人同樂
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Player Names -->
-                <div class="bg-sky-50 p-4 rounded-2xl border-2 border-sky-100">
-                    <h2 class="text-base sm:text-lg font-bold text-sky-600 mb-3 flex items-center gap-2">
-                        <span>✏️</span> 2. 輸入玩家暱稱
-                    </h2>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                            <label class="text-xs font-bold text-rose-500 ml-1">玩家 1 (紅心)</label>
-                            <input type="text" id="nameP0" value="小設計師" maxlength="8" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-rose-200 focus:border-rose-400 focus:outline-none font-bold text-slate-700 bg-white">
-                        </div>
-                        <div>
-                            <label class="text-xs font-bold text-sky-500 ml-1">玩家 2 (黑桃)</label>
-                            <input type="text" id="nameP1" value="爸爸/媽媽" maxlength="8" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none font-bold text-slate-700 bg-white">
-                        </div>
-                        <div id="inputP2Wrap" class="hidden">
-                            <label class="text-xs font-bold text-emerald-500 ml-1">玩家 3 (方塊)</label>
-                            <input type="text" id="nameP2" value="好朋友" maxlength="8" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-emerald-200 focus:border-emerald-400 focus:outline-none font-bold text-slate-700 bg-white">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card Count -->
-                <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-100">
-                    <h2 class="text-base sm:text-lg font-bold text-amber-600 mb-3 flex items-center gap-2">
-                        <span>🎴</span> 3. 選擇卡牌數量（決定遊戲時間）
-                    </h2>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                        <button type="button" onclick="selectCardCount(6)" id="btnC6" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-200 bg-white text-amber-600 hover:bg-amber-100 transition text-sm">
-                            6 張<br><span class="text-[11px] font-normal">(2×3 快速局)</span>
-                        </button>
-                        <button type="button" onclick="selectCardCount(8)" id="btnC8" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-400 bg-amber-400 text-white shadow-md transition text-sm">
-                            8 張<br><span class="text-[11px] font-normal">(2×4 推薦局)</span>
-                        </button>
-                        <button type="button" onclick="selectCardCount(9)" id="btnC9" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-200 bg-white text-amber-600 hover:bg-amber-100 transition text-sm">
-                            9 張<br><span class="text-[11px] font-normal">(3×3 標準局)</span>
-                        </button>
-                        <button type="button" onclick="selectCardCount(12)" id="btnC12" class="card-count-btn p-2.5 rounded-xl font-bold border-2 border-amber-200 bg-white text-amber-600 hover:bg-amber-100 transition text-sm">
-                            12 張<br><span class="text-[11px] font-normal">(3×4 完整局)</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Optional Variant: Jackpot Pool -->
-                <div class="bg-purple-50 p-4 rounded-2xl border-2 border-purple-100 flex items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-purple-600 flex items-center gap-2">
-                            <span>🪙</span> 4. 進階規則：獎池累積
-                        </h2>
-                        <p class="text-xs text-purple-500 mt-0.5 font-medium">
-                            無人答對時，該回合分數將累積到獎池，由下一位答對者一次獨得！
-                        </p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input type="checkbox" id="jackpotToggle" class="sr-only peer" checked onchange="playSound('click')">
-                        <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-purple-500 shadow-inner"></div>
-                    </label>
-                </div>
-
-                <!-- Start Button -->
-                <button onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white font-black text-xl shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 transition flex items-center justify-center gap-2">
-                    <span>🚀</span> 開始遊戲！
-                </button>
-            </div>
-        </section>
-
-        <!-- ================= SCREEN 2: GAMEPLAY ================= -->
-        <section id="gameScreen" class="hidden p-3 sm:p-6 space-y-4">
-            
-            <!-- Status Banner & Scoreboard -->
-            <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
-                <!-- Scoreboard -->
-                <div id="scoreboard" class="flex flex-wrap gap-2 justify-center sm:justify-start">
-                    <!-- Dynamic Player Score Pills -->
-                </div>
-                <!-- Action/Restart Buttons -->
-                <div class="flex gap-2 justify-center sm:justify-end">
-                    <button onclick="confirmRestart()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
-                        🔄 重新開局
-                    </button>
-                </div>
-            </div>
-
-            <!-- Current Phase Prompt Banner -->
-            <div id="phaseBanner" class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-2xl p-3 sm:p-4 text-center shadow-sm transition-all">
-                <div class="flex flex-wrap justify-center gap-2 mb-1.5 empty:hidden">
-                    <div id="doublePointBadge" class="hidden inline-block bg-amber-400 text-amber-950 font-black text-xs px-3 py-1 rounded-full shadow animate-bounce">
-                        ⭐ 倒數第二輪：本回合 2 分！ ⭐
-                    </div>
-                    <div id="jackpotBadge" class="hidden inline-block bg-purple-500 text-white font-black text-xs px-3 py-1 rounded-full shadow">
-                        🪙 目前獎池累積：<span id="jackpotAmountText">0</span> 分
-                    </div>
-                </div>
-                <h2 id="phaseTitle" class="text-base sm:text-xl font-black text-indigo-800">
-                    準備中...
-                </h2>
-                <p id="phaseSubtitle" class="text-xs sm:text-sm text-indigo-600 mt-0.5 font-medium">
-                    請依照畫面指示操作
-                </p>
-            </div>
-
-            <!-- Center Stage: Selected Card & Reveal -->
-            <div class="bg-slate-50/80 rounded-2xl border-2 border-slate-200/80 p-3 sm:p-4">
-                <div class="flex flex-col md:flex-row gap-4 items-center justify-around">
-                    
-                    <!-- The Mystery Card Slot -->
-                    <div class="flex flex-col items-center">
-                        <span class="text-xs font-bold text-slate-500 mb-2">本回合神秘牌</span>
-                        <div id="mysteryCardSlot" class="card-container w-20 h-28 sm:w-24 sm:h-32">
-                            <!-- Empty dashed state by default -->
-                            <div class="w-full h-full rounded-xl border-3 border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs font-bold p-2 text-center bg-white/50">
-                                等待出題者選牌
-                            </div>
-                        </div>
-                        <button id="revealBtn" onclick="revealAnswer()" class="hidden mt-3 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm shadow-md animate-bounce transition">
-                            👀 翻開答案！
-                        </button>
-                        <button id="nextTurnBtn" onclick="nextTurn()" class="hidden mt-3 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow-md transition">
-                            ➡️ 下一回合
-                        </button>
-                    </div>
-
-                    <!-- Public Cards Area -->
-                    <div class="flex-1 w-full">
-                        <div class="flex justify-between items-center mb-2">
-                            <span class="text-xs font-bold text-slate-500">公牌區（被選走的數字其他人不能挑喔！）</span>
-                            <span id="guessesSummary" class="text-xs font-bold text-purple-600"></span>
-                        </div>
-                        <div id="publicCardsGrid" class="flex flex-wrap gap-2 justify-center sm:justify-start">
-                            <!-- Public cards 1..N generated here -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Players' Personal Card Grids -->
-            <div id="playersArea" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                <!-- Dynamic player boards -->
-            </div>
-
-        </section>
-
-        <!-- ================= SCREEN 3: GAME OVER ================= -->
-        <section id="resultScreen" class="hidden p-6 sm:p-10 text-center animate-pop">
-            <div class="max-w-lg mx-auto space-y-6">
-                <div class="text-6xl mb-2">🏆</div>
-                <h2 id="winnerTitle" class="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500">
-                    遊戲結束！
-                </h2>
-                <p class="text-slate-600 font-medium">
-                    每位玩家都只剩下最後 1 張牌，遊戲完美結束囉！
-                </p>
-
-                <!-- Final Scores Card -->
-                <div id="finalScoreList" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2.5 text-left">
-                    <!-- Dynamic final rankings -->
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                    <button onclick="startGame()" class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white font-black shadow-lg transition">
-                        🔄 再玩一局（同設定）
-                    </button>
-                    <button onclick="backToSetup()" class="py-3.5 px-6 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold transition">
-                        ⚙️ 重新設定
-                    </button>
-                </div>
-            </div>
-        </section>
-
-    </div>
-
-    <!-- ================= RULES MODAL ================= -->
-    <div id="rulesModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeRulesModal()">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-pink-200 animate-pop relative max-h-[85vh] overflow-y-auto">
-            <button onclick="closeRulesModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
-            <h3 class="text-xl font-black text-pink-500 mb-3 flex items-center gap-2">
-                <span>📖</span> 遊戲規則說明
-            </h3>
-            <div class="space-y-3 text-sm text-slate-600 leading-relaxed">
-                <p><strong class="text-slate-800">1. 牌庫設置：</strong>每位玩家有一組相同數量的數字牌（1 到 6 / 8 / 9 / 12），全部蓋著隨機排列在自己面前。</p>
-                <p><strong class="text-slate-800">2. 出題者盲抽：</strong>輪到的玩家從自己面前「蓋著的牌」中隨機挑一張當作本回合的神秘牌。</p>
-                <p><strong class="text-slate-800">3. 互斥猜牌：</strong>從出題者開始，依序從「公牌區」選一個數字猜這張牌是多少。<strong>別人選過的數字，下一個人不能再選！</strong></p>
-                <p><strong class="text-slate-800">4. 翻開計分：</strong>大家都選完後翻開神秘牌，猜對的玩家得 <strong class="text-emerald-600">1 分</strong>（最多一人答對，也可能沒人答對）。</p>
-                <p><strong class="text-slate-800">5. 牌面保留：</strong>翻開的牌會<strong>正面朝上</strong>放回原位，大家可以記住哪些數字已經出現過，來推理剩下的牌！</p>
-                <p><strong class="text-purple-600">6. 獎池累積（可選）：</strong>若開啟此模式，無人答對時該回合分數不會消失，會存進「獎池」給下一位答對的人一次拿走！</p>
-                <p><strong class="text-amber-600">7. 倒數第二輪加倍：</strong>當出題者只剩最後 2 張蓋牌時（選完這張就剩 1 張），該回合基礎分數變為 <strong class="text-amber-600">2 分</strong>！</p>
-                <p><strong class="text-rose-500">8. 遊戲結束：</strong>最後 1 張牌因為必中所以不用猜！當大家各剩 1 張蓋牌時遊戲結束，最高分獲勝！</p>
-            </div>
-            <button onclick="closeRulesModal()" class="w-full mt-5 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold transition">
-                我知道了！
+            <button type="button" onclick="backToSetup()" class="text-xs font-bold bg-slate-200 text-slate-700 px-3 py-1 rounded-full hover:bg-slate-300 transition">
+                🔄 重新設定
             </button>
         </div>
-    </div>
 
-    <!-- Custom Confirm Restart Modal (No alert/confirm!) -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border-4 border-amber-200 animate-pop text-center">
-            <div class="text-4xl mb-2">🤔</div>
-            <h3 class="text-lg font-black text-slate-800 mb-2">確定要重新開局嗎？</h3>
-            <p class="text-xs text-slate-500 mb-5">目前的得分進度將會清除喔！</p>
-            <div class="flex gap-2">
-                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">取消</button>
-                <button onclick="closeConfirmModal(); backToSetup();" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm">確定重來</button>
+        <!-- Current Phase Prompt Banner -->
+        <div id="phaseBanner" class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-2xl p-3 sm:p-4 text-center shadow-sm transition-all">
+            <div class="flex flex-wrap justify-center gap-2 mb-1.5 empty:hidden">
+                <div id="timerBadge" class="hidden inline-block bg-teal-500 text-white font-black text-xs px-3 py-1 rounded-full shadow">
+                    ⏱️ 倒數 <span id="timerValueText">10</span> 秒
+                </div>
+                <div id="doublePointBadge" class="hidden inline-block bg-amber-400 text-amber-950 font-black text-xs px-3 py-1 rounded-full shadow animate-bounce">
+                    ⭐ 倒數第二輪：本回合 2 分！ ⭐
+                </div>
+                <div id="jackpotBadge" class="hidden inline-block bg-purple-500 text-white font-black text-xs px-3 py-1 rounded-full shadow">
+                    🪙 目前獎池累積：<span id="jackpotAmountText">0</span> 分
+                </div>
             </div>
+            <h2 id="promptTitle" class="text-lg sm:text-xl font-black text-indigo-800">
+                準備中...
+            </h2>
+            <p id="promptSubtitle" class="text-xs sm:text-sm font-medium text-indigo-600 mt-1">
+                請依照指示點擊卡牌
+            </p>
+            <!-- Action Button for Reveal / Next Turn -->
+            <div id="actionButtonWrap" class="mt-3 hidden"></div>
         </div>
-    </div>
 
-    <!-- ================= GAME LOGIC ================= -->
+        <!-- Public Cards Area -->
+        <section class="bg-white/90 backdrop-blur rounded-3xl p-4 shadow-md border-2 border-amber-100">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-black text-amber-600 flex items-center gap-1.5">
+                    <span>♣️</span> 中央公牌區（猜過的數字不能重複選）
+                </h3>
+                <span id="publicHint" class="text-xs font-bold text-slate-400">等待出題</span>
+            </div>
+            <div id="publicCardsGrid" class="flex flex-wrap justify-center gap-2 sm:gap-2.5"></div>
+        </section>
+
+        <!-- Players Boards -->
+        <section id="playersContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+    </main>
+
+    <!-- 3. 結算畫面 (Result Screen) -->
+    <main id="resultScreen" class="hidden w-full max-w-xl bg-white/95 backdrop-blur rounded-3xl shadow-2xl border-4 border-amber-200 p-6 sm:p-8 text-center space-y-6 animate-pop">
+        <div class="text-5xl">🏆</div>
+        <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-amber-600">遊戲結束！</h2>
+            <p id="winnerAnnouncement" class="text-lg font-bold text-slate-700 mt-2"></p>
+        </div>
+
+        <div id="finalScoresList" class="space-y-2.5 text-left"></div>
+
+        <div class="bg-purple-50 p-3 rounded-xl text-xs font-bold text-purple-600 border border-purple-100" id="leftoverJackpotNote"></div>
+
+        <div class="grid grid-cols-2 gap-3 pt-2">
+            <button type="button" onclick="startGame()" class="py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-black shadow-md hover:scale-[1.02] transition">
+                🔁 再玩一局
+            </button>
+            <button type="button" onclick="backToSetup()" class="py-3 rounded-2xl bg-slate-200 text-slate-700 font-black hover:bg-slate-300 transition">
+                ⚙️ 回設定頁
+            </button>
+        </div>
+    </main>
+
     <script>
-        // --- Audio Engine (Tone.js) ---
+        // --- 音效合成器 (免外部音效檔，使用瀏覽器內建 Web Audio API) ---
         let soundEnabled = true;
-        let synth = null;
+        let audioCtx = null;
 
-        function initAudio() {
-            if (!synth && typeof Tone !== 'undefined') {
-                synth = new Tone.PolySynth(Tone.Synth, {
-                    oscillator: { type: "triangle" },
-                    envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.3 }
-                }).toDestination();
-                synth.volume.value = -8;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(0.12, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {
+                // 忽略音效錯誤
             }
         }
 
-        function playSound(type) {
+        function playSound(name) {
             if (!soundEnabled) return;
-            try {
-                initAudio();
-                if (Tone.context.state !== 'running') {
-                    Tone.context.resume();
-                }
-                const now = Tone.now();
-                if (type === 'click') {
-                    synth.triggerAttackRelease("C5", "16n", now);
-                } else if (type === 'pickCard') {
-                    synth.triggerAttackRelease("E5", "16n", now);
-                    synth.triggerAttackRelease("G5", "16n", now + 0.06);
-                } else if (type === 'guess') {
-                    synth.triggerAttackRelease("A4", "16n", now);
-                } else if (type === 'winRound') {
-                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
-                    synth.triggerAttackRelease(["C6"], "4n", now + 0.15);
-                } else if (type === 'miss') {
-                    synth.triggerAttackRelease("E4", "8n", now);
-                    synth.triggerAttackRelease("D4", "4n", now + 0.12);
-                } else if (type === 'gameOver') {
-                    synth.triggerAttackRelease("C5", "8n", now);
-                    synth.triggerAttackRelease("E5", "8n", now + 0.12);
-                    synth.triggerAttackRelease("G5", "8n", now + 0.24);
-                    synth.triggerAttackRelease("C6", "2n", now + 0.36);
-                }
-            } catch (e) {
-                // Ignore audio errors on restricted devices
+            if (name === 'click') playTone(520, 0.08, 'triangle');
+            else if (name === 'pickCard') {
+                playTone(392, 0.1, 'sine', 0);
+                playTone(523, 0.12, 'sine', 0.08);
+            } else if (name === 'guess') {
+                playTone(440, 0.09, 'triangle', 0);
+                playTone(587, 0.1, 'triangle', 0.06);
+            } else if (name === 'correct') {
+                playTone(523, 0.12, 'sine', 0);
+                playTone(659, 0.12, 'sine', 0.1);
+                playTone(784, 0.25, 'sine', 0.2);
+            } else if (name === 'wrong') {
+                playTone(300, 0.15, 'sawtooth', 0);
+                playTone(240, 0.25, 'sawtooth', 0.12);
+            } else if (name === 'gameOver') {
+                playTone(523, 0.15, 'triangle', 0);
+                playTone(659, 0.15, 'triangle', 0.12);
+                playTone(784, 0.15, 'triangle', 0.24);
+                playTone(1046, 0.4, 'triangle', 0.36);
             }
         }
 
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            const btn = document.getElementById('soundToggleBtn');
-            btn.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+            document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊 音效開' : '🔇 音效關';
         }
 
-        // --- Setup Configuration ---
+        // --- 玩家配色主題 ---
+        const PLAYER_THEMES = [
+            { suit: '♥', badge: 'bg-rose-500', border: 'border-rose-300', lightBg: 'bg-rose-50', text: 'text-rose-600', cardBack: 'bg-gradient-to-br from-rose-400 to-rose-600' },
+            { suit: '♠', badge: 'bg-sky-500', border: 'border-sky-300', lightBg: 'bg-sky-50', text: 'text-sky-600', cardBack: 'bg-gradient-to-br from-sky-400 to-sky-600' },
+            { suit: '♦', badge: 'bg-emerald-500', border: 'border-emerald-300', lightBg: 'bg-emerald-50', text: 'text-emerald-600', cardBack: 'bg-gradient-to-br from-emerald-400 to-emerald-600' }
+        ];
+
+        // --- 遊戲設定與狀態 ---
         let config = {
             playerCount: 2,
             cardCount: 8,
-            jackpotEnabled: true
+            jackpotEnabled: true,
+            timerSeconds: 0
         };
 
-        const PLAYER_THEMES = [
-            { name: '紅心', icon: '❤️', bg: 'bg-rose-500', lightBg: 'bg-rose-50', border: 'border-rose-300', text: 'text-rose-600', pill: 'bg-rose-100 text-rose-700 border-rose-300', cardBack: 'bg-gradient-to-br from-rose-400 to-pink-500' },
-            { name: '黑桃', icon: '♠️', bg: 'bg-sky-500', lightBg: 'bg-sky-50', border: 'border-sky-300', text: 'text-sky-600', pill: 'bg-sky-100 text-sky-700 border-sky-300', cardBack: 'bg-gradient-to-br from-sky-400 to-blue-500' },
-            { name: '方塊', icon: '♦️', bg: 'bg-emerald-500', lightBg: 'bg-emerald-50', border: 'border-emerald-300', text: 'text-emerald-600', pill: 'bg-emerald-100 text-emerald-700 border-emerald-300', cardBack: 'bg-gradient-to-br from-emerald-400 to-teal-500' }
-        ];
+        let game = null;
+        let turnTimerInterval = null;
+        let timeLeft = 0;
+        let aiActionTimeout = null;
 
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // --- 設定畫面按鈕邏輯 ---
         function selectPlayerCount(count) {
             playSound('click');
             config.playerCount = count;
-            document.getElementById('btnP2').className = count === 2
-                ? 'player-count-btn p-3 rounded-xl font-bold border-2 border-pink-400 bg-pink-400 text-white shadow-md transition'
-                : 'player-count-btn p-3 rounded-xl font-bold border-2 border-pink-200 bg-white text-pink-500 hover:bg-pink-100 transition';
-            document.getElementById('btnP3').className = count === 3
-                ? 'player-count-btn p-3 rounded-xl font-bold border-2 border-pink-400 bg-pink-400 text-white shadow-md transition'
-                : 'player-count-btn p-3 rounded-xl font-bold border-2 border-pink-200 bg-white text-pink-500 hover:bg-pink-100 transition';
-            
-            document.getElementById('inputP2Wrap').classList.toggle('hidden', count === 2);
+            [2, 3].forEach(n => {
+                const btn = document.getElementById(`btnP${n}`);
+                if (n === count) {
+                    btn.className = 'player-count-btn p-3 rounded-xl font-bold border-2 border-rose-400 bg-rose-400 text-white shadow-md transition';
+                } else {
+                    btn.className = 'player-count-btn p-3 rounded-xl font-bold border-2 border-rose-200 bg-white text-rose-500 hover:bg-rose-100 transition';
+                }
+            });
+            document.getElementById('inputP2Wrap').classList.toggle('hidden', count < 3);
         }
 
         function selectCardCount(count) {
@@ -446,48 +364,48 @@
             });
         }
 
-        // --- Game State ---
-        let game = {
-            players: [],
-            drawerIndex: 0,      // Current round's card owner (出題者)
-            guesserOffset: 0,    // 0 = drawer, 1 = next player...
-            selectedCardIdx: null,
-            phase: 'DRAW',       // 'DRAW' | 'GUESS' | 'REVEAL_READY' | 'RESULT'
-            guesses: {},         // { playerIndex: guessedNumber }
-            isDoublePoint: false,
-            jackpotPool: 0,
-            lastEarnedPoints: 0,
-            lastAddedToPool: 0
-        };
+        function selectTimer(sec) {
+            playSound('click');
+            config.timerSeconds = sec;
+            [0, 10, 5, 3].forEach(s => {
+                const btn = document.getElementById(`btnT${s}`);
+                if (s === sec) {
+                    btn.className = 'timer-btn p-2 rounded-xl font-bold border-2 border-teal-400 bg-teal-400 text-white shadow-md transition text-sm';
+                } else {
+                    btn.className = 'timer-btn p-2 rounded-xl font-bold border-2 border-teal-200 bg-white text-teal-600 hover:bg-teal-100 transition text-sm';
+                }
+            });
+        }
 
-        function shuffle(arr) {
-            const a = [...arr];
-            for (let i = a.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [a[i], a[j]] = [a[j], a[i]];
+        function toggleAiInput(idx) {
+            playSound('click');
+            const isAi = document.getElementById(`aiP${idx}`).checked;
+            const inputEl = document.getElementById(`nameP${idx}`);
+            if (isAi) {
+                inputEl.dataset.prevName = inputEl.value;
+                inputEl.value = idx === 1 ? '小奇 (AI)' : '阿樂 (AI)';
+            } else {
+                inputEl.value = inputEl.dataset.prevName || (idx === 1 ? '爸爸/媽媽' : '好朋友');
             }
-            return a;
         }
 
-        function getGridColsClass(cardCount) {
-            if (cardCount === 6) return 'grid-cols-3';
-            if (cardCount === 8) return 'grid-cols-4';
-            if (cardCount === 9) return 'grid-cols-3';
-            return 'grid-cols-4'; // 12
-        }
-
+        // --- 遊戲初始化 ---
         function startGame() {
             playSound('pickCard');
+            clearTurnTimers();
             config.jackpotEnabled = document.getElementById('jackpotToggle').checked;
             const players = [];
             for (let i = 0; i < config.playerCount; i++) {
                 const inputEl = document.getElementById(`nameP${i}`);
+                const aiEl = document.getElementById(`aiP${i}`);
+                const isAi = aiEl ? aiEl.checked : false;
                 const pName = (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : `玩家 ${i + 1}`;
                 const nums = Array.from({ length: config.cardCount }, (_, k) => k + 1);
                 const deck = shuffle(nums).map(num => ({ value: num, revealed: false }));
                 players.push({
                     id: i,
                     name: pName,
+                    isAi: isAi,
                     theme: PLAYER_THEMES[i],
                     deck: deck,
                     score: 0
@@ -496,62 +414,145 @@
 
             game = {
                 players: players,
+                round: 1,
                 drawerIndex: 0,
-                guesserOffset: 0,
+                phase: 'DRAW', // DRAW, GUESS, REVEAL_READY, ROUND_RESULT
                 selectedCardIdx: null,
-                phase: 'DRAW',
-                guesses: {},
-                isDoublePoint: false,
+                guesserOffset: 0,
+                guesses: {}, // { playerIdx: guessedNumber }
+                lastResult: null,
                 jackpotPool: 0,
-                lastEarnedPoints: 0,
-                lastAddedToPool: 0
+                isDoublePointRound: false
             };
 
             document.getElementById('setupScreen').classList.add('hidden');
             document.getElementById('resultScreen').classList.add('hidden');
             document.getElementById('gameScreen').classList.remove('hidden');
 
-            // Adjust players area grid based on player count
-            const playersArea = document.getElementById('playersArea');
-            playersArea.className = config.playerCount === 2
-                ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
-                : 'grid grid-cols-1 md:grid-cols-3 gap-3';
-
             updateRoundFlags();
             renderAll();
-        }
-
-        function updateRoundFlags() {
-            const drawer = game.players[game.drawerIndex];
-            const unrevealedCount = drawer.deck.filter(c => !c.revealed).length;
-            // 倒數第二輪（出題者面前只剩 2 張蓋牌）-> 該回合加倍計 2 分！
-            game.isDoublePoint = (unrevealedCount === 2);
+            scheduleTurnAutomation();
         }
 
         function getCurrentGuesserIndex() {
             return (game.drawerIndex + game.guesserOffset) % game.players.length;
         }
 
-        // --- Player Interactions ---
+        function updateRoundFlags() {
+            const drawer = game.players[game.drawerIndex];
+            const remainingHidden = drawer.deck.filter(c => !c.revealed).length;
+            game.isDoublePointRound = (remainingHidden === 2);
+        }
+
+        // --- 計時器與 AI 邏輯 ---
+        function clearTurnTimers() {
+            if (turnTimerInterval) {
+                clearInterval(turnTimerInterval);
+                turnTimerInterval = null;
+            }
+            if (aiActionTimeout) {
+                clearTimeout(aiActionTimeout);
+                aiActionTimeout = null;
+            }
+            const timerBadge = document.getElementById('timerBadge');
+            if (timerBadge) timerBadge.classList.add('hidden');
+        }
+
+        function scheduleTurnAutomation() {
+            clearTurnTimers();
+            if (!game || (game.phase !== 'DRAW' && game.phase !== 'GUESS')) return;
+
+            const activePlayerIdx = game.phase === 'DRAW' ? game.drawerIndex : getCurrentGuesserIndex();
+            const activePlayer = game.players[activePlayerIdx];
+
+            // AI 自動操作（模擬高年級小學生排除法推理）
+            if (activePlayer.isAi) {
+                aiActionTimeout = setTimeout(() => {
+                    executeAutoAction(true);
+                }, 900);
+                return;
+            }
+
+            // 人類玩家限時倒數
+            if (config.timerSeconds > 0) {
+                timeLeft = config.timerSeconds;
+                const timerBadge = document.getElementById('timerBadge');
+                const timerVal = document.getElementById('timerValueText');
+                timerBadge.classList.remove('hidden', 'bg-rose-500', 'animate-pulse');
+                timerBadge.classList.add('bg-teal-500');
+                timerVal.textContent = timeLeft;
+
+                turnTimerInterval = setInterval(() => {
+                    timeLeft--;
+                    timerVal.textContent = Math.max(0, timeLeft);
+                    if (timeLeft <= 2 && timeLeft > 0) {
+                        timerBadge.classList.remove('bg-teal-500');
+                        timerBadge.classList.add('bg-rose-500', 'animate-pulse');
+                        playSound('click');
+                    }
+                    if (timeLeft <= 0) {
+                        clearTurnTimers();
+                        executeAutoAction(false);
+                    }
+                }, 1000);
+            }
+        }
+
+        function executeAutoAction(isSmartAi) {
+            if (game.phase === 'DRAW') {
+                const drawer = game.players[game.drawerIndex];
+                const unrevealedIndices = drawer.deck
+                    .map((c, idx) => (!c.revealed ? idx : -1))
+                    .filter(idx => idx !== -1);
+                if (unrevealedIndices.length > 0) {
+                    const pick = unrevealedIndices[Math.floor(Math.random() * unrevealedIndices.length)];
+                    onPersonalCardClick(game.drawerIndex, pick);
+                }
+            } else if (game.phase === 'GUESS') {
+                const chosenNums = new Set(Object.values(game.guesses));
+                const availableNums = [];
+                for (let n = 1; n <= config.cardCount; n++) {
+                    if (!chosenNums.has(n)) availableNums.push(n);
+                }
+                if (availableNums.length === 0) return;
+
+                let pickNum;
+                if (isSmartAi) {
+                    // 高年級小學生智商：排除出題者已經翻開（正面）的數字！
+                    const drawer = game.players[game.drawerIndex];
+                    const revealedNums = new Set(drawer.deck.filter(c => c.revealed).map(c => c.value));
+                    const smartCandidates = availableNums.filter(n => !revealedNums.has(n));
+                    const pool = smartCandidates.length > 0 ? smartCandidates : availableNums;
+                    pickNum = pool[Math.floor(Math.random() * pool.length)];
+                } else {
+                    pickNum = availableNums[Math.floor(Math.random() * availableNums.length)];
+                }
+                onPublicCardClick(pickNum);
+            }
+        }
+
+        // --- 玩家互動邏輯 ---
         function onPersonalCardClick(playerIdx, cardIdx) {
             if (game.phase !== 'DRAW') return;
             if (playerIdx !== game.drawerIndex) return;
             const card = game.players[playerIdx].deck[cardIdx];
             if (card.revealed) return;
 
+            clearTurnTimers();
             playSound('pickCard');
             game.selectedCardIdx = cardIdx;
             game.phase = 'GUESS';
             game.guesserOffset = 0;
             game.guesses = {};
             renderAll();
+            scheduleTurnAutomation();
         }
 
         function onPublicCardClick(num) {
             if (game.phase !== 'GUESS') return;
-            // Check if already chosen
             if (Object.values(game.guesses).includes(num)) return;
 
+            clearTurnTimers();
             playSound('guess');
             const guesserIdx = getCurrentGuesserIndex();
             game.guesses[guesserIdx] = num;
@@ -562,73 +563,86 @@
                 game.phase = 'REVEAL_READY';
             }
             renderAll();
+            scheduleTurnAutomation();
         }
 
         function revealAnswer() {
             if (game.phase !== 'REVEAL_READY') return;
+            clearTurnTimers();
             const drawer = game.players[game.drawerIndex];
             const card = drawer.deck[game.selectedCardIdx];
             card.revealed = true;
             const answer = card.value;
 
-            let winnerIdx = -1;
-            for (const [pIdx, guessedNum] of Object.entries(game.guesses)) {
-                if (guessedNum === answer) {
-                    winnerIdx = parseInt(pIdx, 10);
+            let winnerIdx = null;
+            for (const [pIdxStr, guessNum] of Object.entries(game.guesses)) {
+                if (guessNum === answer) {
+                    winnerIdx = parseInt(pIdxStr, 10);
                     break;
                 }
             }
 
-            const basePts = game.isDoublePoint ? 2 : 1;
-            if (winnerIdx !== -1) {
-                const totalPts = basePts + (config.jackpotEnabled ? game.jackpotPool : 0);
-                game.players[winnerIdx].score += totalPts;
-                game.lastEarnedPoints = totalPts;
-                game.lastAddedToPool = 0;
-                game.jackpotPool = 0;
-                playSound('winRound');
-            } else {
-                game.lastEarnedPoints = 0;
-                if (config.jackpotEnabled) {
-                    game.jackpotPool += basePts;
-                    game.lastAddedToPool = basePts;
-                } else {
-                    game.lastAddedToPool = 0;
+            const basePoints = game.isDoublePointRound ? 2 : 1;
+            let gainedPoints = 0;
+            let jackpotClaimed = 0;
+
+            if (winnerIdx !== null) {
+                playSound('correct');
+                gainedPoints = basePoints;
+                if (config.jackpotEnabled && game.jackpotPool > 0) {
+                    jackpotClaimed = game.jackpotPool;
+                    gainedPoints += jackpotClaimed;
+                    game.jackpotPool = 0;
                 }
-                playSound('miss');
+                game.players[winnerIdx].score += gainedPoints;
+            } else {
+                playSound('wrong');
+                if (config.jackpotEnabled) {
+                    game.jackpotPool += basePoints;
+                }
             }
 
-            game.phase = 'RESULT';
-            renderAll(winnerIdx, answer);
+            game.lastResult = {
+                answer,
+                winnerIdx,
+                basePoints,
+                gainedPoints,
+                jackpotClaimed
+            };
+            game.phase = 'ROUND_RESULT';
+            renderAll();
         }
 
         function nextTurn() {
             playSound('click');
-            // Check if all players have only 1 unrevealed card left
+            // 檢查是否所有玩家都只剩下最後 1 張蓋牌
             const allHaveOneLeft = game.players.every(p => p.deck.filter(c => !c.revealed).length <= 1);
             if (allHaveOneLeft) {
                 endGame();
                 return;
             }
 
-            // Advance drawer to next player who still has > 1 unrevealed card
-            let nextIdx = (game.drawerIndex + 1) % game.players.length;
+            // 尋找下一位還有超過 1 張蓋牌的出題者
+            let nextDrawer = (game.drawerIndex + 1) % game.players.length;
             let safety = 0;
-            while (game.players[nextIdx].deck.filter(c => !c.revealed).length <= 1 && safety < 5) {
-                nextIdx = (nextIdx + 1) % game.players.length;
+            while (game.players[nextDrawer].deck.filter(c => !c.revealed).length <= 1 && safety < game.players.length) {
+                nextDrawer = (nextDrawer + 1) % game.players.length;
                 safety++;
             }
 
-            game.drawerIndex = nextIdx;
+            game.drawerIndex = nextDrawer;
+            game.round++;
             game.selectedCardIdx = null;
             game.guesses = {};
-            game.guesserOffset = 0;
+            game.lastResult = null;
             game.phase = 'DRAW';
             updateRoundFlags();
             renderAll();
+            scheduleTurnAutomation();
         }
 
         function endGame() {
+            clearTurnTimers();
             playSound('gameOver');
             document.getElementById('gameScreen').classList.add('hidden');
             document.getElementById('resultScreen').classList.remove('hidden');
@@ -637,233 +651,251 @@
             const maxScore = sorted[0].score;
             const winners = sorted.filter(p => p.score === maxScore);
 
-            const winnerTitle = document.getElementById('winnerTitle');
             if (winners.length === 1) {
-                winnerTitle.textContent = `恭喜 ${winners[0].theme.icon} ${winners[0].name} 獲勝！`;
+                document.getElementById('winnerAnnouncement').textContent = `恭喜 ${winners[0].name} 以 ${maxScore} 分奪得冠軍！`;
             } else {
-                winnerTitle.textContent = `平手！${winners.map(w => w.name).join(' & ')} 共同獲勝！`;
+                const names = winners.map(w => w.name).join('、');
+                document.getElementById('winnerAnnouncement').textContent = `太精彩了！${names} 以 ${maxScore} 分並列冠軍！`;
             }
 
-            const listEl = document.getElementById('finalScoreList');
+            const listEl = document.getElementById('finalScoresList');
             listEl.innerHTML = sorted.map((p, idx) => `
-                <div class="flex items-center justify-between p-3 rounded-xl ${p.score === maxScore ? 'bg-amber-100 border-2 border-amber-300' : 'bg-white border border-slate-200'}">
+                <div class="flex items-center justify-between p-3 rounded-2xl ${idx === 0 ? 'bg-amber-50 border-2 border-amber-300' : 'bg-slate-50 border border-slate-200'}">
                     <div class="flex items-center gap-3">
-                        <span class="text-xl font-black w-6 text-center">${idx === 0 ? '👑' : (idx + 1)}</span>
-                        <span class="font-bold ${p.theme.text} text-lg">${p.theme.icon} ${p.name}</span>
+                        <span class="text-xl font-black">${idx === 0 ? '🥇' : (idx === 1 ? '🥈' : '🥉')}</span>
+                        <span class="w-7 h-7 rounded-full ${p.theme.badge} text-white font-bold flex items-center justify-center text-sm">${p.theme.suit}</span>
+                        <span class="font-bold text-slate-800">${p.name}</span>
                     </div>
-                    <span class="font-num font-black text-2xl text-slate-800">${p.score} <span class="text-xs font-bold text-slate-500">分</span></span>
+                    <span class="font-black text-xl ${idx === 0 ? 'text-amber-600' : 'text-slate-600'}">${p.score} 分</span>
                 </div>
             `).join('');
+
+            const noteEl = document.getElementById('leftoverJackpotNote');
+            if (config.jackpotEnabled && game.jackpotPool > 0) {
+                noteEl.textContent = `（本局結束時，獎池還有 ${game.jackpotPool} 分沒人領走，留給下一局繼續挑戰！）`;
+                noteEl.classList.remove('hidden');
+            } else {
+                noteEl.classList.add('hidden');
+            }
         }
 
-        // --- Rendering ---
-        function renderAll(lastWinnerIdx = -1, lastAnswer = null) {
-            renderScoreboard();
-            renderPhaseBanner(lastWinnerIdx, lastAnswer);
-            renderMysterySlot();
-            renderPublicCards();
-            renderPlayersBoards();
+        function backToSetup() {
+            clearTurnTimers();
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
         }
 
-        function renderScoreboard() {
-            const sb = document.getElementById('scoreboard');
-            sb.innerHTML = game.players.map((p, idx) => {
-                const isDrawer = idx === game.drawerIndex;
-                return `
-                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full border-2 ${p.theme.pill} ${isDrawer ? 'ring-2 ring-offset-1 ring-amber-400 shadow-sm' : ''}">
-                        <span class="text-sm font-bold">${p.theme.icon} ${p.name}</span>
-                        <span class="font-num font-black text-base bg-white/80 px-2 rounded-full">${p.score} 分</span>
-                        ${isDrawer ? '<span class="text-[10px] bg-amber-400 text-amber-950 font-black px-1.5 py-0.5 rounded-full">出題</span>' : ''}
-                    </div>
-                `;
-            }).join('');
-        }
+        // --- 畫面渲染 ---
+        function renderAll() {
+            document.getElementById('roundNumberText').textContent = game.round;
 
-        function renderPhaseBanner(lastWinnerIdx, lastAnswer) {
-            const banner = document.getElementById('phaseBanner');
-            const badge = document.getElementById('doublePointBadge');
+            // Badges
+            const doubleBadge = document.getElementById('doublePointBadge');
+            doubleBadge.classList.toggle('hidden', !game.isDoublePointRound);
+
             const jackpotBadge = document.getElementById('jackpotBadge');
-            const jackpotAmountText = document.getElementById('jackpotAmountText');
-            const title = document.getElementById('phaseTitle');
-            const sub = document.getElementById('phaseSubtitle');
-            const drawer = game.players[game.drawerIndex];
-
-            badge.classList.toggle('hidden', !game.isDoublePoint);
-            banner.classList.toggle('double-point-glow', game.isDoublePoint);
-
             if (config.jackpotEnabled && game.jackpotPool > 0) {
                 jackpotBadge.classList.remove('hidden');
-                jackpotAmountText.textContent = game.jackpotPool;
+                document.getElementById('jackpotAmountText').textContent = game.jackpotPool;
             } else {
                 jackpotBadge.classList.add('hidden');
             }
 
-            if (game.phase === 'DRAW') {
-                title.innerHTML = `輪到 <span class="${drawer.theme.text}">${drawer.theme.icon} ${drawer.name}</span> 出題！`;
-                sub.textContent = '請從自己面前「蓋著的牌」中，隨機點選一張。';
-            } else if (game.phase === 'GUESS') {
-                const guesser = game.players[getCurrentGuesserIndex()];
-                title.innerHTML = `請 <span class="${guesser.theme.text}">${guesser.theme.icon} ${guesser.name}</span> 猜數字！`;
-                sub.textContent = '從下方「公牌區」挑選一個還沒被選走的數字。';
-            } else if (game.phase === 'REVEAL_READY') {
-                title.innerHTML = `所有人都猜完啦！`;
-                sub.textContent = `請 ${drawer.name} 點擊「翻開答案！」揭曉神秘牌。`;
-            } else if (game.phase === 'RESULT') {
-                if (lastWinnerIdx !== -1) {
-                    const winner = game.players[lastWinnerIdx];
-                    title.innerHTML = `🎉 答案是 <span class="font-num text-2xl text-amber-600">${lastAnswer}</span>！由 <span class="${winner.theme.text}">${winner.name}</span> 答對獲得 <span class="text-emerald-600">${game.lastEarnedPoints}</span> 分！`;
-                    sub.textContent = game.lastEarnedPoints > (game.isDoublePoint ? 2 : 1)
-                        ? '哇！一口氣把累積的獎池全部抱回家了！'
-                        : '牌已經正面朝上放回原位囉，記住它來推理下一回合吧！';
-                } else {
-                    title.innerHTML = `😅 答案是 <span class="font-num text-2xl text-slate-700">${lastAnswer}</span>，本回合無人答對！`;
-                    sub.textContent = config.jackpotEnabled
-                        ? `本回合的 ${game.lastAddedToPool} 分已存入獎池（目前累積 ${game.jackpotPool} 分）！`
-                        : '牌已經正面朝上放回原位，繼續加油！';
-                }
-            }
+            renderBanner();
+            renderPublicCards();
+            renderPlayers();
         }
 
-        function renderMysterySlot() {
-            const slot = document.getElementById('mysteryCardSlot');
-            const revealBtn = document.getElementById('revealBtn');
-            const nextBtn = document.getElementById('nextTurnBtn');
+        function renderBanner() {
+            const title = document.getElementById('promptTitle');
+            const sub = document.getElementById('promptSubtitle');
+            const btnWrap = document.getElementById('actionButtonWrap');
             const drawer = game.players[game.drawerIndex];
 
-            revealBtn.classList.toggle('hidden', game.phase !== 'REVEAL_READY');
-            nextBtn.classList.toggle('hidden', game.phase !== 'RESULT');
+            btnWrap.innerHTML = '';
+            btnWrap.classList.add('hidden');
 
             if (game.phase === 'DRAW') {
-                slot.className = 'card-container w-20 h-28 sm:w-24 sm:h-32';
-                slot.innerHTML = `
-                    <div class="w-full h-full rounded-xl border-3 border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs font-bold p-2 text-center bg-white/50">
-                        等待出題者選牌
-                    </div>
+                title.innerHTML = `輪到 <span class="${drawer.theme.text}">${drawer.theme.suit} ${drawer.name}</span> 出題！`;
+                sub.textContent = drawer.isAi
+                    ? 'AI 正在隨機挑選一張蓋牌...'
+                    : '請從自己的牌區中，隨機點選一張蓋著的牌';
+            } else if (game.phase === 'GUESS') {
+                const guesser = game.players[getCurrentGuesserIndex()];
+                title.innerHTML = `輪到 <span class="${guesser.theme.text}">${guesser.theme.suit} ${guesser.name}</span> 猜數字！`;
+                sub.textContent = guesser.isAi
+                    ? 'AI 正在用排除法思考中...'
+                    : `請點擊上方「中央公牌區」猜測 ${drawer.name} 抽出的牌是幾號`;
+            } else if (game.phase === 'REVEAL_READY') {
+                title.innerHTML = `所有人都猜完啦！`;
+                sub.textContent = `準備好揭曉 ${drawer.name} 抽出的那張神祕數字牌了嗎？`;
+                btnWrap.classList.remove('hidden');
+                btnWrap.innerHTML = `
+                    <button type="button" onclick="revealAnswer()" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-black text-lg shadow-lg hover:scale-105 active:scale-95 transition animate-bounce">
+                        🎉 翻開答案！
+                    </button>
                 `;
-            } else {
-                const card = drawer.deck[game.selectedCardIdx];
-                const isFlipped = game.phase === 'RESULT';
-                slot.className = `card-container w-20 h-28 sm:w-24 sm:h-32 ${isFlipped ? 'card-flipped' : ''}`;
-                slot.innerHTML = `
-                    <div class="card-inner">
-                        <div class="card-back ${drawer.theme.cardBack} text-white flex-col">
-                            <span class="text-2xl">?</span>
-                            <span class="text-[10px] font-bold opacity-90 mt-1">${drawer.theme.icon} 神秘牌</span>
-                        </div>
-                        <div class="card-front flex-col">
-                            <span class="text-xs font-bold ${drawer.theme.text}">${drawer.theme.icon}</span>
-                            <span class="font-num text-4xl font-black text-slate-800">${card.value}</span>
-                        </div>
-                    </div>
+            } else if (game.phase === 'ROUND_RESULT') {
+                const r = game.lastResult;
+                if (r.winnerIdx !== null) {
+                    const winner = game.players[r.winnerIdx];
+                    const bonusMsg = r.jackpotClaimed > 0 ? `（含獎池 +${r.jackpotClaimed} 分！）` : '';
+                    title.innerHTML = `答案是 <span class="text-rose-600 text-2xl mx-1">${r.answer}</span>！恭喜 <span class="${winner.theme.text}">${winner.name}</span> 猜中 +${r.gainedPoints} 分 ${bonusMsg}`;
+                } else {
+                    const poolMsg = config.jackpotEnabled ? `，分數累積到獎池（目前 ${game.jackpotPool} 分）！` : '';
+                    title.innerHTML = `答案是 <span class="text-rose-600 text-2xl mx-1">${r.answer}</span>！可惜無人答對${poolMsg}`;
+                }
+                const allDone = game.players.every(p => p.deck.filter(c => !c.revealed).length <= 1);
+                sub.textContent = allDone ? '每位玩家都只剩下最後 1 張牌，準備看最終成績！' : '公牌已準備放回，點擊下方按鈕進入下一回合';
+                btnWrap.classList.remove('hidden');
+                btnWrap.innerHTML = `
+                    <button type="button" onclick="nextTurn()" class="px-8 py-3 rounded-2xl bg-indigo-600 text-white font-black text-lg shadow-lg hover:bg-indigo-700 hover:scale-105 active:scale-95 transition">
+                        ${allDone ? '🏆 查看最終結果' : '➡️ 下一回合'}
+                    </button>
                 `;
             }
         }
 
         function renderPublicCards() {
             const grid = document.getElementById('publicCardsGrid');
-            const summary = document.getElementById('guessesSummary');
-            const chosenMap = {}; // { num: player }
-            for (const [pIdx, num] of Object.entries(game.guesses)) {
-                chosenMap[num] = game.players[parseInt(pIdx, 10)];
+            const hint = document.getElementById('publicHint');
+            const guessMap = {}; // { num: player }
+            for (const [pIdxStr, num] of Object.entries(game.guesses)) {
+                guessMap[num] = game.players[parseInt(pIdxStr, 10)];
             }
 
-            summary.textContent = game.phase === 'GUESS'
-                ? `已猜 ${Object.keys(game.guesses).length} / ${game.players.length} 人`
-                : '';
+            if (game.phase === 'GUESS') {
+                hint.textContent = '請選擇一個還沒被選走的數字';
+            } else if (game.phase === 'REVEAL_READY') {
+                hint.textContent = '選擇完畢，準備開牌';
+            } else if (game.phase === 'ROUND_RESULT') {
+                hint.textContent = `正確答案：${game.lastResult.answer}`;
+            } else {
+                hint.textContent = '等待出題';
+            }
 
             let html = '';
             for (let n = 1; n <= config.cardCount; n++) {
-                const chooser = chosenMap[n];
-                const isDisabled = (game.phase !== 'GUESS') || Boolean(chooser);
-                const isCorrect = (game.phase === 'RESULT' && game.players[game.drawerIndex].deck[game.selectedCardIdx].value === n);
+                const chosenBy = guessMap[n];
+                const isAnswer = game.phase === 'ROUND_RESULT' && game.lastResult.answer === n;
+                const canClick = game.phase === 'GUESS' && !chosenBy && !game.players[getCurrentGuesserIndex()].isAi;
+
+                let cardStyle = 'bg-white border-amber-200 text-slate-700 shadow-sm';
+                if (isAnswer) {
+                    cardStyle = 'bg-amber-400 border-amber-500 text-amber-950 shadow-lg scale-110 ring-4 ring-amber-200';
+                } else if (chosenBy) {
+                    cardStyle = `${chosenBy.theme.lightBg} ${chosenBy.theme.border} ${chosenBy.theme.text} shadow-inner opacity-90`;
+                } else if (canClick) {
+                    cardStyle = 'bg-white border-amber-300 text-slate-800 shadow hover:bg-amber-50 hover:border-amber-400 cursor-pointer';
+                }
 
                 html += `
-                    <button 
-                        onclick="onPublicCardClick(${n})"
-                        ${isDisabled ? 'disabled' : ''}
-                        class="public-card relative w-11 h-14 sm:w-12 sm:h-16 rounded-xl font-num font-black text-xl border-2 flex flex-col items-center justify-center shadow-sm
-                        ${isCorrect ? 'bg-amber-300 border-amber-500 text-amber-950 scale-105 ring-2 ring-amber-400' : chooser ? `${chooser.theme.lightBg} ${chooser.theme.border} ${chooser.theme.text}` : 'bg-white border-slate-200 text-slate-700 hover:border-purple-400'}">
+                    <button type="button" onclick="onPublicCardClick(${n})" ${canClick ? '' : 'disabled'}
+                        class="card-btn relative w-12 h-16 sm:w-14 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center font-black text-xl sm:text-2xl ${cardStyle}">
                         <span>${n}</span>
-                        ${chooser ? `<span class="text-[9px] leading-none font-bold px-1 rounded bg-white/80 mt-0.5 truncate max-w-full">${chooser.theme.icon}</span>` : ''}
+                        ${chosenBy ? `<span class="absolute -bottom-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white ${chosenBy.theme.badge} shadow whitespace-nowrap">${chosenBy.theme.suit} ${chosenBy.name.slice(0, 3)}</span>` : ''}
                     </button>
                 `;
             }
             grid.innerHTML = html;
         }
 
-        function renderPlayersBoards() {
-            const area = document.getElementById('playersArea');
-            const gridCols = getGridColsClass(config.cardCount);
+        function getGridColsClass(count) {
+            if (count === 6 || count === 9) return 'grid-cols-3';
+            return 'grid-cols-4';
+        }
 
-            area.innerHTML = game.players.map((p, pIdx) => {
+        function renderPlayers() {
+            const container = document.getElementById('playersContainer');
+            const colsClass = getGridColsClass(config.cardCount);
+
+            container.innerHTML = game.players.map((player, pIdx) => {
                 const isDrawer = pIdx === game.drawerIndex;
-                const canPick = isDrawer && game.phase === 'DRAW';
-                const unrevealedLeft = p.deck.filter(c => !c.revealed).length;
+                const remainingCount = player.deck.filter(c => !c.revealed).length;
+                const canDrawHere = game.phase === 'DRAW' && isDrawer && !player.isAi;
+                const activeBorder = isDrawer ? `ring-4 ring-offset-2 ${player.theme.border} ${player.theme.lightBg}` : 'bg-white/90 border-white';
+
+                const cardsHtml = player.deck.map((card, cIdx) => {
+                    const isSelected = isDrawer && game.selectedCardIdx === cIdx && (game.phase === 'GUESS' || game.phase === 'REVEAL_READY');
+                    if (card.revealed) {
+                        const justRevealed = isDrawer && game.selectedCardIdx === cIdx && game.phase === 'ROUND_RESULT';
+                        return `
+                            <div class="aspect-[3/4] rounded-xl border-2 ${justRevealed ? 'border-amber-400 bg-amber-50 scale-105 shadow-md' : 'border-slate-200 bg-slate-50'} flex items-center justify-center font-black text-xl sm:text-2xl ${player.theme.text}">
+                                ${card.value}
+                            </div>
+                        `;
+                    }
+                    if (isSelected) {
+                        return `
+                            <div class="aspect-[3/4] rounded-xl border-4 border-amber-400 bg-amber-100 flex flex-col items-center justify-center font-black text-amber-600 shadow-lg animate-pulse">
+                                <span class="text-2xl">?</span>
+                                <span class="text-[10px]">本回合</span>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <button type="button" onclick="onPersonalCardClick(${pIdx}, ${cIdx})" ${canDrawHere ? '' : 'disabled'}
+                            class="card-btn aspect-[3/4] rounded-xl border-2 border-white shadow-md card-back ${player.theme.cardBack} flex items-center justify-center text-white/80 font-bold text-lg ${canDrawHere ? 'cursor-pointer ring-2 ring-white/80' : 'opacity-85'}">
+                            ${player.theme.suit}
+                        </button>
+                    `;
+                }).join('');
 
                 return `
-                    <div class="rounded-2xl p-3 border-2 transition ${isDrawer ? `${p.theme.lightBg} ${p.theme.border} ring-2 ring-amber-300 shadow-md` : 'bg-white/80 border-slate-200'}">
-                        <div class="flex justify-between items-center mb-2.5">
-                            <span class="font-bold text-sm sm:text-base ${p.theme.text} flex items-center gap-1">
-                                ${p.theme.icon} ${p.name}
-                            </span>
-                            <span class="text-[11px] font-bold text-slate-500 bg-white/90 px-2 py-0.5 rounded-full border border-slate-200">
-                                剩 ${unrevealedLeft} 張蓋牌
-                            </span>
+                    <div class="rounded-3xl p-4 shadow-md border-2 transition-all ${activeBorder}">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-full ${player.theme.badge} text-white font-bold flex items-center justify-center shadow">${player.theme.suit}</span>
+                                <div>
+                                    <div class="font-black text-slate-800 flex items-center gap-1.5">
+                                        ${player.name}
+                                        ${isDrawer ? '<span class="text-[10px] bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full font-black">出題中</span>' : ''}
+                                    </div>
+                                    <div class="text-[11px] font-bold text-slate-400">剩餘蓋牌：${remainingCount} 張</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs font-bold text-slate-400">目前得分</div>
+                                <div class="text-2xl font-black ${player.theme.text} leading-none">${player.score}</div>
+                            </div>
                         </div>
-                        <div class="grid ${gridCols} gap-2">
-                            ${p.deck.map((card, cIdx) => {
-                                const isSelectedMystery = isDrawer && game.selectedCardIdx === cIdx && game.phase !== 'DRAW' && game.phase !== 'RESULT';
-                                if (isSelectedMystery) {
-                                    return `
-                                        <div class="h-14 sm:h-16 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/70 flex items-center justify-center text-[10px] font-bold text-amber-600">
-                                            已抽出
-                                        </div>
-                                    `;
-                                }
-                                if (card.revealed) {
-                                    return `
-                                        <div class="h-14 sm:h-16 rounded-xl bg-white border-2 ${p.theme.border} flex items-center justify-center shadow-inner">
-                                            <span class="font-num font-black text-xl sm:text-2xl text-slate-700">${card.value}</span>
-                                        </div>
-                                    `;
-                                }
-                                return `
-                                    <button 
-                                        onclick="onPersonalCardClick(${pIdx}, ${cIdx})"
-                                        ${canPick ? '' : 'disabled'}
-                                        class="h-14 sm:h-16 rounded-xl ${p.theme.cardBack} text-white font-bold shadow-sm border-2 border-white flex items-center justify-center transition ${canPick ? 'hover:scale-105 active:scale-95 cursor-pointer ring-2 ring-amber-300/60' : 'opacity-80 cursor-default'}">
-                                        <span class="text-lg opacity-90">?</span>
-                                    </button>
-                                `;
-                            }).join('')}
+                        <div class="grid ${colsClass} gap-2">
+                            ${cardsHtml}
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        // --- Modals ---
-        function openRulesModal() {
-            playSound('click');
-            document.getElementById('rulesModal').classList.remove('hidden');
+        // --- 玩家一姓名自動記憶 (localStorage) ---
+        function savePlayerOneName() {
+            const nameInput = document.getElementById('nameP0');
+            if (!nameInput) return;
+            const trimmed = nameInput.value.trim();
+            if (trimmed) {
+                try {
+                    localStorage.setItem('poker_game_p0_name', trimmed);
+                } catch (e) {
+                    // 忽略無痕模式或禁用儲存空間的錯誤
+                }
+            }
         }
-        function closeRulesModal() {
-            playSound('click');
-            document.getElementById('rulesModal').classList.add('hidden');
+
+        function loadPlayerOneName() {
+            try {
+                const savedName = localStorage.getItem('poker_game_p0_name');
+                const nameInput = document.getElementById('nameP0');
+                if (savedName && nameInput) {
+                    nameInput.value = savedName;
+                }
+            } catch (e) {
+                // 忽略讀取錯誤
+            }
         }
-        function confirmRestart() {
-            playSound('click');
-            document.getElementById('confirmModal').classList.remove('hidden');
-        }
-        function closeConfirmModal() {
-            playSound('click');
-            document.getElementById('confirmModal').classList.add('hidden');
-        }
-        function backToSetup() {
-            document.getElementById('gameScreen').classList.add('hidden');
-            document.getElementById('resultScreen').classList.add('hidden');
-            document.getElementById('setupScreen').classList.remove('hidden');
-        }
+
+        // 網頁載入時自動帶入上次儲存的名字
+        window.addEventListener('DOMContentLoaded', loadPlayerOneName);
     </script>
 </body>
 </html>
