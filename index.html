@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>一款適合小學生的猜數字與邏輯推理遊戲</title>
+    <title>數字盲猜局 - 一款適合小學生的猜數字與邏輯推理遊戲</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入可愛圓潤的中文字型 -->
@@ -55,7 +55,7 @@
         <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5">
             <img
                 src="https://visitor-badge.laobi.icu/badge?page_id=new_poker_game.visits&left_text=%E5%85%A8%E7%90%83%E7%B8%BD%E9%80%A0%E8%A8%AA&left_color=%23f43f5e&right_color=%23fbbf24"
-                alt="全球總造訪人次"
+                alt="點擊人次"
                 class="h-6 rounded-full shadow-sm"
                 onerror="this.style.display='none'"
             >
@@ -338,6 +338,7 @@
         let turnTimerInterval = null;
         let timeLeft = 0;
         let aiActionTimeout = null;
+        let autoNextInterval = null;
 
         function shuffle(arr) {
             const copy = [...arr];
@@ -466,6 +467,10 @@
             if (aiActionTimeout) {
                 clearTimeout(aiActionTimeout);
                 aiActionTimeout = null;
+            }
+            if (autoNextInterval) {
+                clearInterval(autoNextInterval);
+                autoNextInterval = null;
             }
             const timerBadge = document.getElementById('timerBadge');
             if (timerBadge) timerBadge.classList.add('hidden');
@@ -624,9 +629,28 @@
             };
             game.phase = 'ROUND_RESULT';
             renderAll();
+
+            // 翻開答案後 3 秒自動進入下一回合
+            let autoSec = 3;
+            const subtitleEl = document.getElementById('promptSubtitle');
+            if (subtitleEl) {
+                subtitleEl.textContent = `${autoSec} 秒後自動進入下一回合...`;
+            }
+            autoNextInterval = setInterval(() => {
+                autoSec--;
+                if (autoSec > 0) {
+                    if (subtitleEl) {
+                        subtitleEl.textContent = `${autoSec} 秒後自動進入下一回合...`;
+                    }
+                } else {
+                    clearTurnTimers();
+                    nextTurn();
+                }
+            }, 1000);
         }
 
         function nextTurn() {
+            clearTurnTimers();
             playSound('click');
             // 檢查是否所有玩家都只剩下最後 1 張蓋牌
             const allHaveOneLeft = game.players.every(p => p.deck.filter(c => !c.revealed).length <= 1);
