@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>數字盲猜 - 一款適合小學生的猜數字與邏輯推理遊戲</title>
+    <title>一款適合小學生的猜數字與邏輯推理遊戲</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入可愛圓潤的中文字型 -->
@@ -48,9 +48,21 @@
         <h1 class="text-3xl sm:text-4xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-amber-500 to-sky-500 drop-shadow-sm">
             🎴 一款適合小學生的猜數字與邏輯推理遊戲
         </h1>
-        <p class="text-xs sm:text-sm font-bold text-slate-500 mt-1">
+        <p class="text-[11px] sm:text-xs font-bold text-slate-400 mt-0.5">
             設計師 NCJ 原創 • 推理 × 記憶 × 心理
         </p>
+        <!-- 全球總遊玩人次 (Visitor Badge) & 本機 AI 勝率小看板 -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5">
+            <img
+                src="https://visitor-badge.laobi.icu/badge?page_id=new_poker_game.visits&left_text=%E5%85%A8%E7%90%83%E7%B8%BD%E9%80%A0%E8%A8%AA&left_color=%23f43f5e&right_color=%23fbbf24"
+                alt="全球總造訪人次"
+                class="h-6 rounded-full shadow-sm"
+                onerror="this.style.display='none'"
+            >
+            <span id="aiStatsBadge" class="inline-flex items-center gap-1 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-600 shadow-sm border border-slate-200">
+                🤖 本機 AI 勝率：<span id="aiWinRateText" class="text-sky-600 font-black">尚無對戰紀錄</span>
+            </span>
+        </div>
     </header>
 
     <!-- 1. 設定畫面 (Setup Screen) -->
@@ -78,7 +90,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label class="text-xs font-bold text-rose-500 ml-1">玩家 1 (紅心 ♥)</label>
-                    <input type="text" id="nameP0" value="Jenny" maxlength="8" oninput="savePlayerOneName()" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-rose-200 focus:border-rose-400 focus:outline-none font-bold text-slate-700 bg-white">
+                    <input type="text" id="nameP0" value="小設計師" maxlength="8" oninput="savePlayerOneName()" class="w-full mt-1 px-3 py-2 rounded-xl border-2 border-rose-200 focus:border-rose-400 focus:outline-none font-bold text-slate-700 bg-white">
                 </div>
                 <div>
                     <div class="flex justify-between items-center ml-1">
@@ -274,7 +286,7 @@
                 osc.start(ctx.currentTime + delay);
                 osc.stop(ctx.currentTime + delay + duration);
             } catch (e) {
-                // 忽略音效錯誤
+                // 忽略音效播放錯誤
             }
         }
 
@@ -393,6 +405,7 @@
         function startGame() {
             playSound('pickCard');
             clearTurnTimers();
+            savePlayerOneName();
             config.jackpotEnabled = document.getElementById('jackpotToggle').checked;
             const players = [];
             for (let i = 0; i < config.playerCount; i++) {
@@ -677,207 +690,14 @@
             } else {
                 noteEl.classList.add('hidden');
             }
-        }
 
-        function backToSetup() {
-            clearTurnTimers();
-            document.getElementById('gameScreen').classList.add('hidden');
-            document.getElementById('resultScreen').classList.add('hidden');
-            document.getElementById('setupScreen').classList.remove('hidden');
-        }
-
-        // --- 畫面渲染 ---
-        function renderAll() {
-            document.getElementById('roundNumberText').textContent = game.round;
-
-            // Badges
-            const doubleBadge = document.getElementById('doublePointBadge');
-            doubleBadge.classList.toggle('hidden', !game.isDoublePointRound);
-
-            const jackpotBadge = document.getElementById('jackpotBadge');
-            if (config.jackpotEnabled && game.jackpotPool > 0) {
-                jackpotBadge.classList.remove('hidden');
-                document.getElementById('jackpotAmountText').textContent = game.jackpotPool;
-            } else {
-                jackpotBadge.classList.add('hidden');
-            }
-
-            renderBanner();
-            renderPublicCards();
-            renderPlayers();
-        }
-
-        function renderBanner() {
-            const title = document.getElementById('promptTitle');
-            const sub = document.getElementById('promptSubtitle');
-            const btnWrap = document.getElementById('actionButtonWrap');
-            const drawer = game.players[game.drawerIndex];
-
-            btnWrap.innerHTML = '';
-            btnWrap.classList.add('hidden');
-
-            if (game.phase === 'DRAW') {
-                title.innerHTML = `輪到 <span class="${drawer.theme.text}">${drawer.theme.suit} ${drawer.name}</span> 出題！`;
-                sub.textContent = drawer.isAi
-                    ? 'AI 正在隨機挑選一張蓋牌...'
-                    : '請從自己的牌區中，隨機點選一張蓋著的牌';
-            } else if (game.phase === 'GUESS') {
-                const guesser = game.players[getCurrentGuesserIndex()];
-                title.innerHTML = `輪到 <span class="${guesser.theme.text}">${guesser.theme.suit} ${guesser.name}</span> 猜數字！`;
-                sub.textContent = guesser.isAi
-                    ? 'AI 正在用排除法思考中...'
-                    : `請點擊上方「中央公牌區」猜測 ${drawer.name} 抽出的牌是幾號`;
-            } else if (game.phase === 'REVEAL_READY') {
-                title.innerHTML = `所有人都猜完啦！`;
-                sub.textContent = `準備好揭曉 ${drawer.name} 抽出的那張神祕數字牌了嗎？`;
-                btnWrap.classList.remove('hidden');
-                btnWrap.innerHTML = `
-                    <button type="button" onclick="revealAnswer()" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-black text-lg shadow-lg hover:scale-105 active:scale-95 transition animate-bounce">
-                        🎉 翻開答案！
-                    </button>
-                `;
-            } else if (game.phase === 'ROUND_RESULT') {
-                const r = game.lastResult;
-                if (r.winnerIdx !== null) {
-                    const winner = game.players[r.winnerIdx];
-                    const bonusMsg = r.jackpotClaimed > 0 ? `（含獎池 +${r.jackpotClaimed} 分！）` : '';
-                    title.innerHTML = `答案是 <span class="text-rose-600 text-2xl mx-1">${r.answer}</span>！恭喜 <span class="${winner.theme.text}">${winner.name}</span> 猜中 +${r.gainedPoints} 分 ${bonusMsg}`;
-                } else {
-                    const poolMsg = config.jackpotEnabled ? `，分數累積到獎池（目前 ${game.jackpotPool} 分）！` : '';
-                    title.innerHTML = `答案是 <span class="text-rose-600 text-2xl mx-1">${r.answer}</span>！可惜無人答對${poolMsg}`;
-                }
-                const allDone = game.players.every(p => p.deck.filter(c => !c.revealed).length <= 1);
-                sub.textContent = allDone ? '每位玩家都只剩下最後 1 張牌，準備看最終成績！' : '公牌已準備放回，點擊下方按鈕進入下一回合';
-                btnWrap.classList.remove('hidden');
-                btnWrap.innerHTML = `
-                    <button type="button" onclick="nextTurn()" class="px-8 py-3 rounded-2xl bg-indigo-600 text-white font-black text-lg shadow-lg hover:bg-indigo-700 hover:scale-105 active:scale-95 transition">
-                        ${allDone ? '🏆 查看最終結果' : '➡️ 下一回合'}
-                    </button>
-                `;
-            }
-        }
-
-        function renderPublicCards() {
-            const grid = document.getElementById('publicCardsGrid');
-            const hint = document.getElementById('publicHint');
-            const guessMap = {}; // { num: player }
-            for (const [pIdxStr, num] of Object.entries(game.guesses)) {
-                guessMap[num] = game.players[parseInt(pIdxStr, 10)];
-            }
-
-            if (game.phase === 'GUESS') {
-                hint.textContent = '請選擇一個還沒被選走的數字';
-            } else if (game.phase === 'REVEAL_READY') {
-                hint.textContent = '選擇完畢，準備開牌';
-            } else if (game.phase === 'ROUND_RESULT') {
-                hint.textContent = `正確答案：${game.lastResult.answer}`;
-            } else {
-                hint.textContent = '等待出題';
-            }
-
-            let html = '';
-            for (let n = 1; n <= config.cardCount; n++) {
-                const chosenBy = guessMap[n];
-                const isAnswer = game.phase === 'ROUND_RESULT' && game.lastResult.answer === n;
-                const canClick = game.phase === 'GUESS' && !chosenBy && !game.players[getCurrentGuesserIndex()].isAi;
-
-                let cardStyle = 'bg-white border-amber-200 text-slate-700 shadow-sm';
-                if (isAnswer) {
-                    cardStyle = 'bg-amber-400 border-amber-500 text-amber-950 shadow-lg scale-110 ring-4 ring-amber-200';
-                } else if (chosenBy) {
-                    cardStyle = `${chosenBy.theme.lightBg} ${chosenBy.theme.border} ${chosenBy.theme.text} shadow-inner opacity-90`;
-                } else if (canClick) {
-                    cardStyle = 'bg-white border-amber-300 text-slate-800 shadow hover:bg-amber-50 hover:border-amber-400 cursor-pointer';
-                }
-
-                html += `
-                    <button type="button" onclick="onPublicCardClick(${n})" ${canClick ? '' : 'disabled'}
-                        class="card-btn relative w-12 h-16 sm:w-14 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center font-black text-xl sm:text-2xl ${cardStyle}">
-                        <span>${n}</span>
-                        ${chosenBy ? `<span class="absolute -bottom-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white ${chosenBy.theme.badge} shadow whitespace-nowrap">${chosenBy.theme.suit} ${chosenBy.name.slice(0, 3)}</span>` : ''}
-                    </button>
-                `;
-            }
-            grid.innerHTML = html;
-        }
-
-        function getGridColsClass(count) {
-            if (count === 6 || count === 9) return 'grid-cols-3';
-            return 'grid-cols-4';
-        }
-
-        function renderPlayers() {
-            const container = document.getElementById('playersContainer');
-            const colsClass = getGridColsClass(config.cardCount);
-
-            container.innerHTML = game.players.map((player, pIdx) => {
-                const isDrawer = pIdx === game.drawerIndex;
-                const remainingCount = player.deck.filter(c => !c.revealed).length;
-                const canDrawHere = game.phase === 'DRAW' && isDrawer && !player.isAi;
-                const activeBorder = isDrawer ? `ring-4 ring-offset-2 ${player.theme.border} ${player.theme.lightBg}` : 'bg-white/90 border-white';
-
-                const cardsHtml = player.deck.map((card, cIdx) => {
-                    const isSelected = isDrawer && game.selectedCardIdx === cIdx && (game.phase === 'GUESS' || game.phase === 'REVEAL_READY');
-                    if (card.revealed) {
-                        const justRevealed = isDrawer && game.selectedCardIdx === cIdx && game.phase === 'ROUND_RESULT';
-                        return `
-                            <div class="aspect-[3/4] rounded-xl border-2 ${justRevealed ? 'border-amber-400 bg-amber-50 scale-105 shadow-md' : 'border-slate-200 bg-slate-50'} flex items-center justify-center font-black text-xl sm:text-2xl ${player.theme.text}">
-                                ${card.value}
-                            </div>
-                        `;
-                    }
-                    if (isSelected) {
-                        return `
-                            <div class="aspect-[3/4] rounded-xl border-4 border-amber-400 bg-amber-100 flex flex-col items-center justify-center font-black text-amber-600 shadow-lg animate-pulse">
-                                <span class="text-2xl">?</span>
-                                <span class="text-[10px]">本回合</span>
-                            </div>
-                        `;
-                    }
-                    return `
-                        <button type="button" onclick="onPersonalCardClick(${pIdx}, ${cIdx})" ${canDrawHere ? '' : 'disabled'}
-                            class="card-btn aspect-[3/4] rounded-xl border-2 border-white shadow-md card-back ${player.theme.cardBack} flex items-center justify-center text-white/80 font-bold text-lg ${canDrawHere ? 'cursor-pointer ring-2 ring-white/80' : 'opacity-85'}">
-                            ${player.theme.suit}
-                        </button>
-                    `;
-                }).join('');
-
-                return `
-                    <div class="rounded-3xl p-4 shadow-md border-2 transition-all ${activeBorder}">
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="flex items-center gap-2">
-                                <span class="w-8 h-8 rounded-full ${player.theme.badge} text-white font-bold flex items-center justify-center shadow">${player.theme.suit}</span>
-                                <div>
-                                    <div class="font-black text-slate-800 flex items-center gap-1.5">
-                                        ${player.name}
-                                        ${isDrawer ? '<span class="text-[10px] bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full font-black">出題中</span>' : ''}
-                                    </div>
-                                    <div class="text-[11px] font-bold text-slate-400">剩餘蓋牌：${remainingCount} 張</div>
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-xs font-bold text-slate-400">目前得分</div>
-                                <div class="text-2xl font-black ${player.theme.text} leading-none">${player.score}</div>
-                            </div>
-                        </div>
-                        <div class="grid ${colsClass} gap-2">
-                            ${cardsHtml}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // --- 玩家一姓名自動記憶 (localStorage) ---
-        function savePlayerOneName() {
-            const nameInput = document.getElementById('nameP0');
-            if (!nameInput) return;
-            const trimmed = nameInput.value.trim();
-            if (trimmed) {
-                try {
-                    localStorage.setItem('poker_game_p0_name', trimmed);
-                } catch (e) {
-                    // 忽略無痕模式或禁用儲存空間的錯誤
+            // 更新全球與本機 AI 勝率統計（僅限有 AI 參與的對戰）
+            const hasAi = game.players.some(p => p.isAi);
+            if (hasAi) {
+                const aiWon = winners.some(w => w.isAi);
+                updateAiStats(aiWon);
+                if (typeof window.recordGlobalAiMatch === 'function') {
+                    window.recordGlobalAiMatch(aiWon);
                 }
             }
         }
