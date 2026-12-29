@@ -52,6 +52,9 @@
             <div id="aiStatsWrap" class="inline-flex items-center gap-1 bg-indigo-50 px-3 py-1 rounded-full text-xs font-bold text-indigo-600 shadow-sm border border-indigo-200">
                 🤖 AI 勝率：尚無紀錄
             </div>
+            <button onclick="openRulesModal()" class="inline-flex items-center gap-1 bg-amber-50 px-3 py-1 rounded-full text-xs font-bold text-amber-600 shadow-sm border border-amber-200 hover:bg-amber-100 transition">
+                📖 規則說明
+            </button>
             <button onclick="toggleSound()" id="soundToggleBtn" class="inline-flex items-center gap-1 bg-white px-3 py-1 rounded-full text-xs font-bold text-gray-600 shadow-sm border border-gray-200 hover:bg-gray-50">
                 🔊 音效開
             </button>
@@ -206,6 +209,41 @@
         </div>
     </div>
 
+    <!-- 規則說明視窗 -->
+    <div id="rulesModal" onclick="if(event.target === this) closeRulesModal()" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 border-4 border-rose-200 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-black text-gray-800">📖 遊戲規則說明</h2>
+                <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="space-y-3 text-sm text-gray-700 leading-relaxed">
+                <div class="bg-rose-50 p-3 rounded-2xl border border-rose-100">
+                    <div class="font-black text-rose-600 mb-1">🎯 遊戲目標</div>
+                    <p>每人面前有 1~N 的蓋牌。輪流出題盲抽自己的牌並猜測數字，累積分數最高者獲勝！</p>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-2xl border border-blue-100">
+                    <div class="font-black text-blue-600 mb-1">🔄 每回合流程</div>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li><strong>出題者盲抽</strong>：從自己蓋著的牌隨機選 1 張。</li>
+                        <li><strong>輪流猜公牌</strong>：從出題者開始，依序從中央公牌挑一個數字。<strong>已被挑走的數字，下一人不能重複選！</strong></li>
+                        <li><strong>揭曉答案</strong>：翻開牌面，答對者得 <strong>1 分</strong>，該牌改為正面留在出題者牌區。</li>
+                    </ol>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-2xl border border-amber-100">
+                    <div class="font-black text-amber-700 mb-1">⭐ 特別規則（NCJ 原創）</div>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><strong>倒數第二輪加倍</strong>：當出題者只剩 2 張蓋牌時，該回合猜中者得 <strong>2 分</strong>！</li>
+                        <li><strong>各剩 1 張結束</strong>：最後 1 張必中故不猜牌，所有人各剩 1 張蓋牌時直接結算。</li>
+                        <li><strong>獎池累積（可開關）</strong>：無人答對時分數累積到獎池，由下一位答對者獨得！</li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="closeRulesModal()" class="w-full mt-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-400 text-white font-black shadow-md hover:opacity-95 transition">
+                我知道了，開始玩吧！
+            </button>
+        </div>
+    </div>
+
     <footer class="mt-6 text-center text-xs font-bold text-gray-400">
         © 2026 NCJ 原創設計 • 保留所有權利（All Rights Reserved）
     </footer>
@@ -263,6 +301,17 @@
             soundEnabled = !soundEnabled;
             const btn = document.getElementById('soundToggleBtn');
             if (btn) btn.textContent = soundEnabled ? '🔊 音效開' : '🔇 音效關';
+        }
+
+        // --- 規則說明視窗開關 ---
+        function openRulesModal() {
+            const modal = document.getElementById('rulesModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeRulesModal() {
+            const modal = document.getElementById('rulesModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         // --- 玩家一姓名記憶 ---
